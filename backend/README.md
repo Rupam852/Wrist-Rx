@@ -1,13 +1,14 @@
 # Wrist Rx — Backend API
 
-Node.js + Express backend for the **Wrist Rx** health monitoring app.
+Node.js + Express backend for the **Wrist Rx** health monitoring, smartwatch BLE auto-config, and SOS emergency app.
 
 ## Stack
 - **Runtime**: Node.js 18+
 - **Framework**: Express.js
 - **Database**: MongoDB Atlas (Mongoose)
 - **Auth**: Firebase Admin SDK (Google Sign-In verification)
-- **Real-time**: WebSocket (ws library)
+- **AI Integration**: OpenRouter API (Health Chat & BLE Watch Auto-Config)
+- **Real-time**: WebSocket (`ws` library)
 - **Hosting**: Render
 
 ## API Endpoints
@@ -23,13 +24,14 @@ Node.js + Express backend for the **Wrist Rx** health monitoring app.
 | POST | `/api/health/reading` | Save health reading |
 | GET | `/api/health/:uid/today` | Today's data |
 | GET | `/api/health/:uid/history` | Historical data |
-| POST | `/api/watch/connect-token` | Connect via WiFi token |
-| POST | `/api/watch/connect-bluetooth` | Register BT MAC |
+| POST | `/api/watch/connect-bluetooth` | Register BLE watch connection |
 | GET | `/api/watch/:uid/status` | Watch status |
-| POST | `/api/watch/data` | Watch pushes data |
-| POST | `/api/ai/chat` | Chat with AI |
+| POST | `/api/watch/data` | Watch pushes telemetry data |
+| POST | `/api/ai/chat` | OpenRouter AI health chat |
 | GET | `/api/ai/conversation/:uid` | Chat history |
-| POST | `/api/sos/trigger` | Trigger SOS |
+| DELETE | `/api/ai/conversation/:uid` | Clear cloud chat history |
+| POST | `/api/ai/watch-autoconfig` | Generate BLE hex-to-JSON decoding rule via OpenRouter |
+| POST | `/api/sos/trigger` | Trigger SOS alert |
 | GET | `/api/sos/:uid/history` | SOS history |
 | WS | `/ws?userId=UID` | Real-time data stream |
 
@@ -69,10 +71,3 @@ npm run dev
    - **Start Command**: `npm start`
 5. Add all environment variables in Render dashboard
 6. Deploy!
-
-## Firebase Service Account
-
-1. Go to [Firebase Console](https://console.firebase.google.com)
-2. Project Settings → Service Accounts
-3. Click **Generate new private key**
-4. Copy `project_id`, `private_key`, `client_email` into your Render env vars
