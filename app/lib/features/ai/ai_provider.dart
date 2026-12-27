@@ -21,11 +21,14 @@ class AiMessagesNotifier extends StateNotifier<List<ChatMessage>> {
   Future<void> loadHistory() async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
+    if (_ref.read(aiLoadingProvider)) return;
     try {
       final result = await _api.get(ApiConstants.aiConversation(uid));
       final msgs = (result['messages'] as List? ?? [])
           .map((m) => ChatMessage.fromJson(m)).toList();
-      state = msgs;
+      if (!_ref.read(aiLoadingProvider)) {
+        state = msgs;
+      }
     } catch (_) {}
   }
 
@@ -39,6 +42,7 @@ class AiMessagesNotifier extends StateNotifier<List<ChatMessage>> {
       return;
     }
 
+    _ref.read(aiLoadingProvider.notifier).state = true;
     // Add user message immediately
     state = [...state, ChatMessage(role: 'user', content: message)];
 
@@ -53,6 +57,7 @@ class AiMessagesNotifier extends StateNotifier<List<ChatMessage>> {
           'systolic': health.systolic,
           'diastolic': health.diastolic,
           'steps': health.steps,
+          'spo2': health.spo2,
           'lat': health.lat,
           'lng': health.lng,
         },
@@ -68,6 +73,8 @@ class AiMessagesNotifier extends StateNotifier<List<ChatMessage>> {
       state = [...state,
         ChatMessage(role: 'ai', content: '⚠️ Connection Error: Unable to connect to Wrist Rx server. Please check your internet connection.')
       ];
+    } finally {
+      _ref.read(aiLoadingProvider.notifier).state = false;
     }
   }
 

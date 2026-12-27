@@ -143,7 +143,7 @@ Today's current health data:
 - Blood Oxygen (SpO2): ${spo2 > 0 ? spo2 + '%' : 'Not recorded'}
 - Steps Count: ${steps > 0 ? steps : '0'}
 
-Give concise, personalized health advice based on the user's data. Always recommend consulting a doctor for medical concerns.`;
+Give concise, personalized health advice based on the user's data. Always recommend consulting a doctor for medical concerns. Keep formatting clean and mobile-friendly — avoid horizontal rules (*** or ---) and excessive # headings.`;
 
     let conv = await AiConversation.findOne({ userId: uid });
     if (!conv) conv = await AiConversation.create({ userId: uid, messages: [] });

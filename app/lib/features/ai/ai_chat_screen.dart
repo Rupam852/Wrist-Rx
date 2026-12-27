@@ -17,52 +17,61 @@ class AiChatScreen extends ConsumerStatefulWidget {
 class _AiChatScreenState extends ConsumerState<AiChatScreen> {
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
-  bool _isSending = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await ref.read(aiMessagesProvider.notifier).loadHistory();
+      _scrollToBottom(jump: true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToBottom({bool jump = false}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(aiMessagesProvider.notifier).loadHistory();
+      Future.delayed(const Duration(milliseconds: 50), () {
+        if (!mounted || !_scrollController.hasClients) return;
+        final target = _scrollController.position.maxScrollExtent;
+        if (jump) {
+          _scrollController.jumpTo(target);
+        } else {
+          _scrollController.animateTo(
+            target,
+            duration: 280.ms,
+            curve: Curves.easeOutCubic,
+          );
+        }
+      });
     });
   }
 
   Future<void> _send() async {
     final text = _controller.text.trim();
-    if (text.isEmpty || _isSending) return;
+    if (text.isEmpty || ref.read(aiLoadingProvider)) return;
 
     _controller.clear();
-    setState(() => _isSending = true);
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: 250.ms,
-          curve: Curves.easeOut,
-        );
-      }
-    });
-
     final user = ref.read(userModelProvider);
     final model = user?.settings.aiModel ?? 'openrouter/free';
 
+    _scrollToBottom();
     await ref.read(aiMessagesProvider.notifier).sendMessage(text, model);
-    setState(() => _isSending = false);
-
-    await Future.delayed(100.ms);
-    if (_scrollController.hasClients) {
-      _scrollController.animateTo(
-        _scrollController.position.maxScrollExtent,
-        duration: 300.ms,
-        curve: Curves.easeOut,
-      );
-    }
+    _scrollToBottom();
   }
 
   @override
   Widget build(BuildContext context) {
     final messages = ref.watch(aiMessagesProvider);
+    final isSending = ref.watch(aiLoadingProvider);
+
+    ref.listen<List<ChatMessage>>(aiMessagesProvider, (_, __) => _scrollToBottom());
+    ref.listen<bool>(aiLoadingProvider, (_, __) => _scrollToBottom());
 
     return Scaffold(
       backgroundColor: AppColors.backgroundDark,
@@ -103,7 +112,7 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
                 : ListView.builder(
                     controller: _scrollController,
                     padding: const EdgeInsets.all(16),
-                    itemCount: messages.length + (_isSending ? 1 : 0),
+                    itemCount: messages.length + (isSending ? 1 : 0),
                     itemBuilder: (ctx, i) {
                       if (i == messages.length) {
                         return _TypingIndicator();
@@ -118,7 +127,7 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
           _InputBar(
             controller: _controller,
             onSend: _send,
-            isLoading: _isSending,
+            isLoading: isSending,
           ),
         ],
       ),
@@ -191,14 +200,16 @@ class _ChatBubble extends StatelessWidget {
                 ),
                 border: isUser ? null : Border.all(color: Colors.white10),
               ),
-              child: Text(
-                message.content,
-                style: TextStyle(
-                  color: isUser ? Colors.white : Colors.white.withOpacity(0.9),
-                  fontSize: 15,
-                  height: 1.4,
-                ),
-              ),
+              child: isUser
+                  ? Text(
+                      message.content,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        height: 1.4,
+                      ),
+                    )
+                  : _FormattedAiText(content: message.content),
             ),
           ),
           if (isUser) ...[
@@ -210,6 +221,115 @@ class _ChatBubble extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _FormattedAiText extends StatelessWidget {
+  final String content;
+  const _FormattedAiText({required this.content});
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = content.split('\n');
+    final widgets = <Widget>[];
+
+    for (final rawLine in lines) {
+      final line = rawLine.trim();
+      if (line.isEmpty) {
+        widgets.add(const SizedBox(height: 6));
+        continue;
+      }
+      // Skip horizontal rules like --- or ***
+      if (RegExp(r'^[-*_]{3,}$').hasMatch(line)) {
+        widgets.add(const Divider(height: 14, color: Colors.white12));
+        continue;
+      }
+      // Headings (#, ##, ###)
+      final headingMatch = RegExp(r'^#{1,4}\s+(.*)$').firstMatch(line);
+      if (headingMatch != null) {
+        final headingText = headingMatch.group(1)!.replaceAll('**', '');
+        widgets.add(Padding(
+          padding: const EdgeInsets.only(top: 6, bottom: 3),
+          child: Text(
+            headingText,
+            style: const TextStyle(
+              color: AppColors.primary,
+              fontSize: 15.5,
+              fontWeight: FontWeight.w700,
+              height: 1.35,
+            ),
+          ),
+        ));
+        continue;
+      }
+      // Bullet list items (* or -)
+      final bulletMatch = RegExp(r'^[\*\-]\s+(.*)$').firstMatch(line);
+      if (bulletMatch != null) {
+        widgets.add(Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '•  ',
+                style: TextStyle(color: AppColors.primary, fontSize: 15, fontWeight: FontWeight.w700),
+              ),
+              Expanded(child: _buildRichLine(bulletMatch.group(1)!)),
+            ],
+          ),
+        ));
+        continue;
+      }
+
+      widgets.add(Padding(
+        padding: const EdgeInsets.only(bottom: 3),
+        child: _buildRichLine(line),
+      ));
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: widgets,
+    );
+  }
+
+  Widget _buildRichLine(String text) {
+    final spans = <TextSpan>[];
+    final pattern = RegExp(r'\*\*(.+?)\*\*|\*(.+?)\*');
+    int lastEnd = 0;
+
+    for (final match in pattern.allMatches(text)) {
+      if (match.start > lastEnd) {
+        spans.add(TextSpan(text: text.substring(lastEnd, match.start)));
+      }
+      if (match.group(1) != null) {
+        spans.add(TextSpan(
+          text: match.group(1),
+          style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white),
+        ));
+      } else if (match.group(2) != null) {
+        spans.add(TextSpan(
+          text: match.group(2),
+          style: const TextStyle(fontStyle: FontStyle.italic, color: Colors.white),
+        ));
+      }
+      lastEnd = match.end;
+    }
+
+    if (lastEnd < text.length) {
+      spans.add(TextSpan(text: text.substring(lastEnd)));
+    }
+
+    return RichText(
+      text: TextSpan(
+        style: TextStyle(
+          color: Colors.white.withValues(alpha: 0.92),
+          fontSize: 15,
+          height: 1.42,
+        ),
+        children: spans,
       ),
     );
   }
