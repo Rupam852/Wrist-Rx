@@ -9,12 +9,14 @@
   const toggleBtn = document.getElementById('theme-toggle');
 
   function applyTheme(theme) {
+    const label = toggleBtn ? toggleBtn.querySelector('.theme-label') : null;
     if (theme === 'light') {
       root.setAttribute('data-theme', 'light');
       if (toggleBtn) {
         toggleBtn.setAttribute('aria-label', 'Switch to Dark Mode');
         toggleBtn.setAttribute('title', 'Switch to Dark Mode');
         toggleBtn.setAttribute('aria-pressed', 'true');
+        if (label) label.textContent = 'Dark';
       }
     } else {
       root.removeAttribute('data-theme');
@@ -22,6 +24,7 @@
         toggleBtn.setAttribute('aria-label', 'Switch to Light Mode');
         toggleBtn.setAttribute('title', 'Switch to Light Mode');
         toggleBtn.setAttribute('aria-pressed', 'false');
+        if (label) label.textContent = 'Light';
       }
     }
   }
