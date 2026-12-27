@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:permission_handler/permission_handler.dart';
 import '../../core/services/storage_service.dart';
 
 const String currentAppVersion = '1.0.1';
@@ -74,6 +76,8 @@ final appUpdateProvider =
 
 class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
   static const String _prefKey = 'auto_check_updates';
+  static const String _lastNotifiedVersionKey = 'last_notified_update_version';
+  static const MethodChannel _notifChannel = MethodChannel('com.wristrx.app/notifications');
 
   AppUpdateNotifier() : super(const AppUpdateState()) {
     _init();
@@ -111,7 +115,7 @@ class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
 
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final remoteVersion = (data['version'] ?? '').toString().trim();
-      final description = (data['description'] ?? '').toString().trim();
+      final description = stripMarkdown((data['description'] ?? '').toString());
       final webUrl = (data['web_url'] ?? data['download_url'] ?? '').toString().trim();
       final downloadUrl = (data['download_url'] ?? '').toString().trim();
       final fileName = (data['file_name'] ?? 'Wrist Rx.apk').toString();
@@ -138,6 +142,10 @@ class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
         lastChecked: DateTime.now(),
         clearError: true,
       );
+
+      if (isNewer) {
+        await _notifyIfNewUpdate(info);
+      }
     } catch (e) {
       state = state.copyWith(
         isChecking: false,
@@ -145,6 +153,41 @@ class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
         lastChecked: DateTime.now(),
       );
     }
+  }
+
+  Future<void> _notifyIfNewUpdate(AppUpdateInfo info) async {
+    try {
+      final lastNotified = await StorageService.getSetting<String>(_lastNotifiedVersionKey);
+      if (lastNotified == info.version) return;
+
+      var status = await Permission.notification.status;
+      if (!status.isGranted) {
+        status = await Permission.notification.request();
+      }
+      if (!status.isGranted) return;
+
+      final cleanDesc = stripMarkdown(info.description);
+      final body = cleanDesc.isNotEmpty
+          ? cleanDesc
+          : 'Version ${info.version} is ready to download. Tap to update Wrist Rx.';
+
+      await _notifChannel.invokeMethod('showUpdateNotification', {
+        'title': 'Wrist Rx ${info.version} Update Available',
+        'body': body,
+      });
+      await StorageService.saveSetting(_lastNotifiedVersionKey, info.version);
+    } catch (_) {}
+  }
+
+  /// Removes markdown symbols (*, **, ***, #, ##, ###, `, _) for clean plain text.
+  static String stripMarkdown(String raw) {
+    return raw
+        .replaceAll(RegExp(r'^#{1,6}\s*', multiLine: true), '')
+        .replaceAll(RegExp(r'^[\*\-_]{3,}\s*$', multiLine: true), '')
+        .replaceAll(RegExp(r'^[\*\-]\s+', multiLine: true), '• ')
+        .replaceAll(RegExp(r'[\*_`#]+'), '')
+        .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+        .trim();
   }
 
   /// Compares semantic versions like "v1.0.2" vs "1.0.1".
