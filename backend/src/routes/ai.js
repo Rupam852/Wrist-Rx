@@ -180,6 +180,18 @@ router.get('/conversation/:uid', authMiddleware, async (req, res) => {
   }
 });
 
+// DELETE /api/ai/conversation/:uid — Clear user AI chat history from cloud database
+router.delete('/conversation/:uid', authMiddleware, async (req, res) => {
+  try {
+    if (req.params.uid !== req.user.uid) return res.status(403).json({ success: false, message: 'Forbidden' });
+
+    await AiConversation.deleteMany({ userId: req.user.uid });
+    res.json({ success: true, message: 'AI conversation history deleted from cloud' });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
 // POST /api/ai/onboarding/complete — Mark onboarding done
 router.post('/onboarding/complete', authMiddleware, async (req, res) => {
   try {

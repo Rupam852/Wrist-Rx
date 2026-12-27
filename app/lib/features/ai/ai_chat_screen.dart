@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/services/top_toast_service.dart';
+import '../../core/services/haptic_service.dart';
 import '../../shared/models/models.dart';
 import '../auth/auth_provider.dart';
 import 'ai_provider.dart';
@@ -98,6 +100,12 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
           ],
         ),
         actions: [
+          if (messages.isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.delete_sweep_rounded),
+              tooltip: 'Clear Chat',
+              onPressed: () => _confirmClearChat(context),
+            ),
           IconButton(
             icon: const Icon(Icons.info_outline_rounded),
             onPressed: () => _showInfoDialog(context),
@@ -128,6 +136,57 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
             controller: _controller,
             onSend: _send,
             isLoading: isSending,
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmClearChat(BuildContext context) {
+    HapticService.selectionClick(ref);
+    showDialog(
+      context: context,
+      builder: (dlgCtx) => AlertDialog(
+        backgroundColor: AppColors.cardDark,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.delete_sweep_rounded, color: AppColors.sosRed, size: 24),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Clear AI Chat?',
+                style: TextStyle(color: AppColors.textPrimary, fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+        content: const Text(
+          'This will permanently delete your AI chat history from both the cloud database and this device.',
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dlgCtx).pop(),
+            child: const Text('Cancel', style: TextStyle(color: AppColors.textMuted)),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.sosRed),
+            onPressed: () async {
+              Navigator.of(dlgCtx).pop();
+              final cloudOk = await ref.read(aiMessagesProvider.notifier).clearCloudAndLocal();
+              if (context.mounted) {
+                TopToast.show(
+                  context,
+                  title: 'Chat Cleared',
+                  message: cloudOk
+                      ? 'AI chat history deleted from cloud & device.'
+                      : 'Local chat cleared (cloud delete skipped while offline).',
+                  type: TopToastType.success,
+                );
+              }
+            },
+            child: const Text('Delete'),
           ),
         ],
       ),

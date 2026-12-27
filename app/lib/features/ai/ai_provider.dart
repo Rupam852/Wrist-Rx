@@ -78,5 +78,18 @@ class AiMessagesNotifier extends StateNotifier<List<ChatMessage>> {
     }
   }
 
+  Future<bool> clearCloudAndLocal() async {
+    bool cloudCleared = false;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null) {
+      try {
+        await _api.delete(ApiConstants.aiConversation(uid));
+        cloudCleared = true;
+      } catch (_) {}
+    }
+    state = [];
+    return cloudCleared;
+  }
+
   void clear() => state = [];
 }
