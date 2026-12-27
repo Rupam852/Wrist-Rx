@@ -748,12 +748,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Clean My Local Data & App State',
+                  'Clean Cloud & Local Data',
                   style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w700, fontSize: 15),
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Wipes all local health metrics, steps, location, and AI chat history from this device, resetting app state like a fresh install.',
+                  'Permanently wipes all cloud (MongoDB) & local device data — health metrics, steps, GPS, AI chat history, reminders, SOS logs, and API keys.',
                   style: TextStyle(color: Colors.white70, fontSize: 12),
                 ),
                 const SizedBox(height: 14),
@@ -771,7 +771,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.redAccent))
                         : const Icon(Icons.delete_forever_rounded, color: Colors.redAccent, size: 20),
                     label: Text(
-                      _isCleaningData ? 'Wiping Data...' : 'Clean All My Data',
+                      _isCleaningData ? 'Wiping Data...' : 'Wipe All Cloud & Local Data',
                       style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w700, fontSize: 15),
                     ),
                   ),
