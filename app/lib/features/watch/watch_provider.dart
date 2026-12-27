@@ -293,10 +293,11 @@ class WatchNotifier extends StateNotifier<WatchState> {
       protocol: resolvedProtocol,
     );
 
-    // Default open hardware capabilities
+    // Default open hardware capabilities (BP only enabled if watch advertises 0x1810 or sends BP data)
     ref.read(hrSupportedProvider.notifier).state = hasHrGatt || true;
-    ref.read(bpSupportedProvider.notifier).state = hasBpGatt || true;
-    ref.read(stepsSupportedProvider.notifier).state = hasStepsGatt || true;
+    ref.read(bpSupportedProvider.notifier).state = hasBpGatt;
+    ref.read(stepsSupportedProvider.notifier).state = true;
+    ref.read(spo2SupportedProvider.notifier).state = true;
   }
 
 
@@ -631,6 +632,35 @@ class WatchNotifier extends StateNotifier<WatchState> {
       return;
     }
 
+    // Moyoung-V2 / DaFit Steps Characteristic (0xFFF1 - 13B packet: bytes[0..1] LE steps)
+    if (u.contains('fff1')) {
+      if (bytes.length >= 2) {
+        final int steps = bytes[0] | (bytes[1] << 8);
+        if (steps >= 0 && steps < 200000) {
+          ref.read(stepsSupportedProvider.notifier).state = true;
+          _saveAndPush({'steps': steps});
+          return;
+        }
+      }
+      return;
+    }
+
+    // Moyoung-V2 / DaFit Telemetry Characteristic (0xFEE3 - FE EA 20 06 <cmd> <val>)
+    if (u.contains('fee3') || (bytes.length >= 6 && bytes[0] == 0xFE && bytes[1] == 0xEA)) {
+      if (bytes.length >= 6 && bytes[0] == 0xFE && bytes[1] == 0xEA) {
+        final cmd = bytes[4];
+        final val = bytes[5];
+        if (cmd == 0x6D && val >= 40 && val <= 240) {
+          ref.read(hrSupportedProvider.notifier).state = true;
+          _saveAndPush({'heartRate': val});
+        } else if (cmd == 0x6B && val >= 70 && val <= 100) {
+          ref.read(spo2SupportedProvider.notifier).state = true;
+          _saveAndPush({'spo2': val});
+        }
+      }
+      return;
+    }
+
     // Standard GATT RSC / Step Counter (0x2A53 / service 0x1814, 0x2A56 pedometer)
     if (u.contains('2a53') || u.contains('1814') || u.contains('2a56') ||
         u.contains('pedometer') || u.contains('step')) {
@@ -784,6 +814,14 @@ class WatchNotifier extends StateNotifier<WatchState> {
       final st = data['steps'];
       if (st is num && st >= 0 && st <= 200000) {
         cleanData['steps'] = st.toInt();
+      }
+    }
+
+    // 4. Blood Oxygen (SpO2 %) Validation (70 - 100%)
+    if (data.containsKey('spo2')) {
+      final sp = data['spo2'];
+      if (sp is num && sp >= 70 && sp <= 100) {
+        cleanData['spo2'] = sp.toInt();
       }
     }
 
