@@ -15,8 +15,9 @@ void main() async {
   // Firebase init
   await Firebase.initializeApp();
 
-  // Init foreground service (keeps BLE watch connection alive in background)
+  // Init foreground service and clear any stale notification from a killed session
   WatchForegroundService.init();
+  WatchForegroundService().stop();
 
   runApp(const ProviderScope(child: WristRxApp()));
 }

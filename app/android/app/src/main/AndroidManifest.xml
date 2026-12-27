@@ -58,10 +58,11 @@
             </intent-filter>
         </activity>
 
-        <!-- Foreground Service for keeping BLE watch connection alive in background -->
+        <!-- Foreground Service for keeping BLE watch connection alive while app task is active -->
         <service
             android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
             android:foregroundServiceType="connectedDevice"
+            android:stopWithTask="true"
             android:exported="false" />
 
         <meta-data
