@@ -8,8 +8,8 @@ import '../../core/services/top_toast_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/app_ui_components.dart';
 import '../home/health_provider.dart';
-import 'watch_log_provider.dart';
-import 'watch_provider.dart';
+import '../watch/watch_log_provider.dart';
+import '../watch/watch_provider.dart';
 
 class WatchLogReportScreen extends ConsumerWidget {
   const WatchLogReportScreen({super.key});
