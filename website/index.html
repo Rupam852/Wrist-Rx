@@ -2,26 +2,29 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
-  <title>Wrist Rx - Smart Health Companion & SOS Emergency App</title>
-  <meta name="description" content="Wrist Rx connects 50+ smartwatch brands, tracks hybrid BLE pedometer steps, provides instant 1-tap SOS emergency protection, and features a Gemini AI health assistant.">
-  <!-- Favicon: transparent background green heart SVG -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wrist Rx — Next-Gen Smartwatch Health, AI &amp; SOS Guardian</title>
+  <meta name="description" content="Wrist Rx connects your Bluetooth smartwatch with 2-second live SpO2, Heart Rate, and Watch Pedometer telemetry, OpenRouter AI health coaching, Smart Medicine Reminders, and 1-tap SOS + 112 protection.">
+  <meta property="og:title" content="Wrist Rx — Smartwatch Health, OpenRouter AI &amp; SOS Guardian">
+  <meta property="og:description" content="Real-time smartwatch vitals (BPM, SpO2, Steps), AI Auto-Config BLE decoding, OpenRouter AI chat, Medicine Reminders, and 1-Tap SOS.">
+  <meta property="og:type" content="website">
   <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
-  <link rel="alternate icon" type="image/png" href="assets/images/app_logo.png">
-  <link rel="apple-touch-icon" href="assets/images/app_logo.png">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <!-- Ambient Glow Effects (Clipped) -->
-  <div class="glow-wrapper">
+  <!-- Ambient Background Glows -->
+  <div class="glow-wrapper" aria-hidden="true">
     <div class="ambient-glow glow-1"></div>
     <div class="ambient-glow glow-2"></div>
     <div class="ambient-glow glow-3"></div>
   </div>
 
-  <!-- Navigation Bar -->
-  <header class="navbar" id="navbar">
+  <!-- 1. Navbar -->
+  <nav class="navbar" id="navbar" aria-label="Main navigation">
     <div class="container nav-container">
       <a href="#" class="nav-brand">
         <img src="assets/images/app_logo.png" alt="Wrist Rx Logo" class="nav-logo">
@@ -29,567 +32,578 @@
       </a>
 
       <ul class="nav-links">
-        <li><a onclick="scrollToSection('features')">Features</a></li>
-        <li><a onclick="scrollToSection('collaborators')">Collaborators</a></li>
-        <li><a onclick="openModal('privacy-modal')">Privacy Policy</a></li>
-        <li><a onclick="openModal('terms-modal')">Terms</a></li>
-        <li><a onclick="openModal('download-modal')" class="nav-download-link">Downloads</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#how-it-works">Architecture</a></li>
+        <li><a href="#ecosystem">Watch Support</a></li>
+        <li><a href="#ai-coach">OpenRouter AI</a></li>
+        <li><a href="#collaborators">Collaborators</a></li>
+        <li><a href="#faq">FAQ</a></li>
       </ul>
 
       <div class="nav-right">
-        <a href="https://neo-files-transfer.pages.dev/download/ad3a54a49ab4" target="_blank" rel="noopener noreferrer" class="btn-primary nav-download-btn">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Download APK
-        </a>
-        <button class="hamburger" id="hamburger-btn" aria-label="Open Menu" onclick="toggleMobileMenu()">
-          <span></span>
-          <span></span>
-          <span></span>
+        <button type="button" class="btn-primary nav-download-btn" onclick="openModal('download-modal')">
+          Download APK v1.0.1
+        </button>
+        <button type="button" class="hamburger" id="hamburger-btn" aria-label="Toggle Menu" aria-expanded="false">
+          <span class="hamburger-bar"></span>
+          <span class="hamburger-bar"></span>
+          <span class="hamburger-bar"></span>
         </button>
       </div>
     </div>
 
-    <!-- Mobile Menu: inside navbar so it expands the navbar downward -->
+    <!-- Mobile Dropdown Menu -->
     <div class="mobile-menu" id="mobile-menu">
-      <div class="mobile-menu-inner">
-        <a class="mobile-menu-link" onclick="scrollToSection('features'); closeMobileMenu()">
-          <span class="mobile-menu-icon">⚡</span> Features
+      <ul class="mobile-nav-links">
+        <li><a href="#features" onclick="closeMobileMenu()">Features</a></li>
+        <li><a href="#how-it-works" onclick="closeMobileMenu()">Architecture</a></li>
+        <li><a href="#ecosystem" onclick="closeMobileMenu()">Watch Support</a></li>
+        <li><a href="#ai-coach" onclick="closeMobileMenu()">OpenRouter AI</a></li>
+        <li><a href="#collaborators" onclick="closeMobileMenu()">Collaborators</a></li>
+        <li><a href="#faq" onclick="closeMobileMenu()">FAQ</a></li>
+      </ul>
+      <div class="mobile-menu-footer">
+        <button type="button" class="btn-primary mobile-download-btn" onclick="closeMobileMenu(); openModal('download-modal')">
+          Download APK v1.0.1
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Mobile Menu Backdrop -->
+  <div class="mobile-backdrop" id="mobile-backdrop" onclick="closeMobileMenu()"></div>
+
+  <!-- 2. Hero Section + 4-Card Bento -->
+  <header class="hero">
+    <div class="container hero-inner">
+      <div class="hero-eyebrow reveal">
+        <span class="pulse-dot"></span>
+        NEXT-GEN SMARTWATCH HEALTH &amp; SOS GUARDIAN
+      </div>
+
+      <h1 class="hero-title reveal">
+        Track Vitals.<br>
+        <span class="text-gradient">Protect Loved Ones.</span>
+      </h1>
+
+      <p class="hero-subtitle reveal">
+        Real-time 2-second BLE smartwatch telemetry for Heart Rate, SpO2, and 100% watch-native Steps — paired with OpenRouter AI coaching, precision Medicine Reminders, and 1-tap SOS + 112 Helpline protection.
+      </p>
+
+      <div class="hero-buttons reveal">
+        <button type="button" class="btn-primary btn-lg" onclick="openModal('download-modal')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download APK v1.0.1
+        </button>
+        <a href="#features" class="btn-secondary btn-lg">
+          Explore Architecture
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
         </a>
-        <a class="mobile-menu-link" onclick="scrollToSection('collaborators'); closeMobileMenu()">
-          <span class="mobile-menu-icon">👥</span> Collaborators
-        </a>
-        <a class="mobile-menu-link" onclick="openModal('privacy-modal'); closeMobileMenu()">
-          <span class="mobile-menu-icon">🔒</span> Privacy Policy
-        </a>
-        <a class="mobile-menu-link" onclick="openModal('terms-modal'); closeMobileMenu()">
-          <span class="mobile-menu-icon">📄</span> Terms
-        </a>
-        <a class="mobile-menu-link mobile-download-btn" onclick="openModal('download-modal'); closeMobileMenu()">
-          <span class="mobile-menu-icon">📥</span> Downloads
-        </a>
-        <a href="https://neo-files-transfer.pages.dev/download/ad3a54a49ab4" target="_blank" rel="noopener noreferrer" class="mobile-menu-link mobile-download-btn" onclick="closeMobileMenu()">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Download Official APK
-        </a>
+      </div>
+
+      <!-- 4-Card Live Bento Grid (matches Figma 03 • Website Landing Page) -->
+      <div class="bento-grid reveal">
+        <article class="bento-card bento-rose">
+          <div class="bento-top">
+            <span class="bento-label label-rose">Heart Rate</span>
+            <span class="bento-chip">LIVE BLE</span>
+          </div>
+          <div class="bento-value">74 <span class="bento-unit">BPM</span></div>
+          <p class="bento-meta">Normal Resting &bull; Clinical Range</p>
+        </article>
+
+        <article class="bento-card bento-cyan">
+          <div class="bento-top">
+            <span class="bento-label label-cyan">Blood Oxygen</span>
+            <span class="bento-chip">2S POLL</span>
+          </div>
+          <div class="bento-value">98% <span class="bento-unit">SpO2</span></div>
+          <p class="bento-meta">2s Live BLE Sync &bull; Moyoung / Noise</p>
+        </article>
+
+        <article class="bento-card bento-emerald">
+          <div class="bento-top">
+            <span class="bento-label label-emerald">Watch Pedometer</span>
+            <span class="bento-chip">NATIVE</span>
+          </div>
+          <div class="bento-value">8,420</div>
+          <p class="bento-meta">100% Smartwatch BLE &bull; Zero Phone Drift</p>
+        </article>
+
+        <article class="bento-card bento-sos">
+          <div class="bento-top">
+            <span class="bento-label label-rose">SOS Guardian</span>
+            <span class="bento-chip chip-active">ARMED</span>
+          </div>
+          <div class="bento-value">ACTIVE</div>
+          <p class="bento-meta">GPS + Group SMS / WhatsApp &amp; 112</p>
+        </article>
       </div>
     </div>
   </header>
 
-  <!-- Hero Section -->
-  <section class="hero">
-    <div class="container">
-
-
-      <h1 class="hero-title">
-        Next-Gen Health Tracking & <br>
-        <span class="accent">SOS Emergency Guardian</span>
-      </h1>
-
-      <p class="hero-subtitle">
-        Connect 50+ smartwatch brands seamlessly, track your steps with hybrid BLE pedometer fusion, and protect your loved ones with instant 1-tap SOS emergency dispatch.
-      </p>
-
-      <div class="hero-buttons">
-        <a href="https://neo-files-transfer.pages.dev/download/ad3a54a49ab4" target="_blank" rel="noopener noreferrer" class="btn-primary" style="padding: 16px 36px; font-size: 17px;">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Download Official APK
-        </a>
-        <a onclick="scrollToSection('features')" class="btn-secondary" style="padding: 16px 32px; font-size: 16px; cursor: pointer;">
-          Explore Features
-        </a>
-      </div>
-
-      <!-- Mockup Card Showcase -->
-      <div class="mockup-wrapper">
-        <div class="mockup-card">
-          <!-- Heart Rate Status Card -->
-          <div class="status-card">
-            <div class="status-header">
-              <span class="status-title">Heart Pulse</span>
-              <div class="status-icon">❤️</div>
-            </div>
-            <div class="status-value">72 <span class="status-unit">BPM</span></div>
-            <div style="font-size: 12px; color: var(--primary-light); font-weight: 600;">Optimal Resting Rhythm</div>
-            <svg class="waveform" viewBox="0 0 100 30" preserveAspectRatio="none">
-              <path d="M0,15 L20,15 L25,5 L30,25 L35,10 L40,18 L45,15 L100,15" fill="none" stroke="#00C853" stroke-width="2.5" stroke-linecap="round"/>
-            </svg>
-          </div>
-
-          <!-- Step Counter Card -->
-          <div class="status-card">
-            <div class="status-header">
-              <span class="status-title">Hybrid Pedometer</span>
-              <div class="status-icon">👟</div>
-            </div>
-            <div class="status-value">8,420 <span class="status-unit">Steps</span></div>
-            <div style="font-size: 12px; color: var(--primary-light); font-weight: 600;">84% of Daily Goal (10,000)</div>
-            <div style="width: 100%; background: rgba(255,255,255,0.1); height: 8px; border-radius: 4px; margin-top: 20px;">
-              <div style="width: 84%; background: linear-gradient(90deg, #00C853, #69F0AE); height: 100%; border-radius: 4px;"></div>
-            </div>
-          </div>
-
-          <!-- SOS Guardian Card -->
-          <div class="status-card" style="border-color: rgba(255, 77, 77, 0.3);">
-            <div class="status-header">
-              <span class="status-title" style="color: #FF6B6B;">SOS Protection</span>
-              <div class="status-icon" style="background: rgba(255, 77, 77, 0.15); color: #FF6B6B;">🚨</div>
-            </div>
-            <div class="status-value" style="font-size: 26px;">ACTIVE</div>
-            <div style="font-size: 12px; color: #FF8E8E; font-weight: 600;">1-Tap Emergency SMS Ready</div>
-            <div style="margin-top: 14px; background: rgba(255, 77, 77, 0.1); border: 1px solid rgba(255, 77, 77, 0.3); border-radius: 10px; padding: 6px 12px; font-size: 11px; color: #FFD1D1;">
-              GPS Coordinates Attached
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Stats Banner -->
-  <section class="stats-section">
+  <!-- 3. Stats Banner -->
+  <section class="stats-section reveal" aria-label="Key metrics">
     <div class="container">
       <div class="stats-grid">
         <div class="stat-item">
-          <div class="stat-number">50+</div>
-          <div class="stat-label">Smartwatch Brands</div>
+          <div class="stat-number">2s</div>
+          <div class="stat-label">Live BLE Vitals Sync</div>
         </div>
         <div class="stat-item">
           <div class="stat-number">100%</div>
-          <div class="stat-label">Local Data Privacy</div>
+          <div class="stat-label">Watch-Native Steps</div>
         </div>
         <div class="stat-item">
-          <div class="stat-number">0ms</div>
-          <div class="stat-label">Instant Cloud Sync</div>
+          <div class="stat-number">112</div>
+          <div class="stat-label">National Helpline + SOS</div>
         </div>
         <div class="stat-item">
-          <div class="stat-number">24/7</div>
-          <div class="stat-label">SOS Protection</div>
+          <div class="stat-number">Free</div>
+          <div class="stat-label">OpenRouter AI Models</div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Key Features Section -->
-  <section class="features-section" id="features">
+  <!-- 4. Core Architecture & Capabilities (6-Card Grid) -->
+  <section id="features" class="section">
     <div class="container">
       <div class="section-header reveal">
-        <span class="section-tag">Capabilities</span>
-        <h2 class="section-title">Designed for Ultimate Health & Safety</h2>
-        <p class="section-desc">Wrist Rx bridges the gap between hardware sensors and intelligent cloud assistance.</p>
+        <span class="section-eyebrow">CORE ARCHITECTURE</span>
+        <h2 class="section-title">Complete Health, Safety &amp; Diagnostic Architecture</h2>
+        <p class="section-desc">
+          Engineered from the ground up with real-world clinical rules, Play Protect-safe Android permissions, and intelligent BLE protocol decoding.
+        </p>
       </div>
 
-      <div class="features-grid reveal">
-        <div class="feature-card">
-          <div class="feature-icon-box">⌚</div>
-          <h3 class="feature-title">Custom Smartwatch BLE Sync</h3>
-          <p class="feature-desc">Engineered for our custom Wrist Rx Smartwatch hardware with universal BLE GATT standard protocols.</p>
-        </div>
+      <div class="features-grid">
+        <article class="feature-card reveal">
+          <div class="feature-icon icon-emerald">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>
+          </div>
+          <h3>Auto-Detect BLE &amp; AI Auto-Config</h3>
+          <p>
+            Automatically detects Noise, Fire-Boltt/Moyoung, Qube 2 (<code>MOYOUNG-V2</code>), and boAt protocols without manual brand selection. Unknown watches trigger background OpenRouter AI hex-to-JSON rule generation.
+          </p>
+        </article>
 
-        <div class="feature-card">
-          <div class="feature-icon-box">👟</div>
-          <h3 class="feature-title">Hybrid Pedometer Fusion</h3>
-          <p class="feature-desc">Combines smartwatch step metrics with built-in mobile motion sensors for high-precision step tracking.</p>
-        </div>
+        <article class="feature-card reveal">
+          <div class="feature-icon icon-cyan">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          </div>
+          <h3>Real-Time SpO2, BPM &amp; Steps</h3>
+          <p>
+            2-second BLE polling with clinical range badges, physiological noise filtering, and 100% smartwatch-native pedometer tracking (phone accelerometer inflation removed).
+          </p>
+        </article>
 
-        <div class="feature-card">
-          <div class="feature-icon-box">🚨</div>
-          <h3 class="feature-title">One-Tap SOS Emergency</h3>
-          <p class="feature-desc">Instantly trigger emergency siren alerts and send automated SMS with precise GPS coordinates to trusted contacts.</p>
-        </div>
+        <article class="feature-card reveal">
+          <div class="feature-icon icon-rose">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </div>
+          <h3>1-Tap SOS &amp; 112 Helpline</h3>
+          <p>
+            Captures live Google Maps GPS coordinates and dispatches alerts via your Default Messages App (Play Protect-safe) or WhatsApp, alongside a 1-tap National Helpline 112 dialer.
+          </p>
+        </article>
 
-        <div class="feature-card">
-          <div class="feature-icon-box">💊</div>
-          <h3 class="feature-title">Smart Medicine Reminders</h3>
-          <p class="feature-desc">5-second precision ticker with direct BLE haptic vibration & status bar push to your smartwatch with 1-tap vibration test & inline edit mode.</p>
-        </div>
+        <article class="feature-card reveal">
+          <div class="feature-icon icon-amber">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 20.5 19 12a4.95 4.95 0 1 0-7-7L3.5 13.5a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+          </div>
+          <h3>Smart Medicine Reminders</h3>
+          <p>
+            5-second precision schedule ticker that triggers high-priority Android notifications (<code>IMPORTANCE_HIGH</code>) and triple-pulse smartwatch vibrations so doses are never missed.
+          </p>
+        </article>
 
-        <div class="feature-card">
-          <div class="feature-icon-box">🤖</div>
-          <h3 class="feature-title">Gemini AI Assistant</h3>
-          <p class="feature-desc">Receive personalized health insights, workout recommendations, and intelligent conversational health advice.</p>
-        </div>
+        <article class="feature-card reveal">
+          <div class="feature-icon icon-emerald">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 1 4 4v1a3 3 0 0 1 3 3v2a3 3 0 0 1-3 3h-1l-3 4-3-4H8a3 3 0 0 1-3-3v-2a3 3 0 0 1 3-3V6a4 4 0 0 1 4-4Z"/></svg>
+          </div>
+          <h3>OpenRouter Health AI Chat</h3>
+          <p>
+            Connect your own OpenRouter API key and pick from free or custom models. Renders clean structured responses, routine tables, and Indian Rupee (INR) cost guidance without raw markdown clutter.
+          </p>
+        </article>
 
-        <div class="feature-card">
-          <div class="feature-icon-box">☁️</div>
-          <h3 class="feature-title">Sync on Cloud</h3>
-          <p class="feature-desc">Manual 1-tap toggle to backup profile and emergency contact settings securely to cloud database online & offline.</p>
-        </div>
-
-        <div class="feature-card">
-          <div class="feature-icon-box">🔒</div>
-          <h3 class="feature-title">100% Data Privacy</h3>
-          <p class="feature-desc">Your health telemetry and personal contacts remain strictly encrypted on your device. Zero unwanted tracking.</p>
-        </div>
+        <article class="feature-card reveal">
+          <div class="feature-icon icon-cyan">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 10h2l2 4 2-7 2 3h2"/></svg>
+          </div>
+          <h3>Hardware Diagnostics &amp; Log Report</h3>
+          <p>
+            Run real BLE RSSI signal and MTU negotiation tests, view raw TX/RX hex logs in Watch Log Report, and email or share diagnostics directly to the developer for custom watch support.
+          </p>
+        </article>
       </div>
     </div>
   </section>
 
-  <!-- How It Works Section -->
-  <section class="how-it-works-section">
+  <!-- 5. 3-Step Workflow -->
+  <section id="how-it-works" class="section section-alt">
     <div class="container">
       <div class="section-header reveal">
-        <span class="section-tag">Workflow</span>
-        <h2 class="section-title">How Wrist Rx Works</h2>
-        <p class="section-desc">Get started in under 60 seconds with effortless 3-step setup.</p>
+        <span class="section-eyebrow">SEAMLESS WORKFLOW</span>
+        <h2 class="section-title">From Wrist Pairing to 24/7 Protection</h2>
+        <p class="section-desc">
+          Zero manual protocol guesswork. Pair once and let Wrist Rx handle decoding, telemetry, and emergency readiness.
+        </p>
       </div>
 
-      <div class="steps-grid reveal">
-        <div class="step-card">
-          <span class="step-badge">STEP 01</span>
-          <h3 class="feature-title">Pair Custom Watch</h3>
-          <p class="feature-desc">Open Wrist Rx and scan for your Wrist Rx Smartwatch. Auto-detects heart rate and pedometer GATT services instantly.</p>
+      <div class="steps-grid">
+        <div class="step-card reveal">
+          <div class="step-num">01</div>
+          <h3>Auto-Detect &amp; Pair</h3>
+          <p>
+            Scan nearby Bluetooth Low Energy wearables. Wrist Rx identifies your watch manufacturer and GATT characteristics automatically without asking you to pick a brand.
+          </p>
         </div>
 
-        <div class="step-card">
-          <span class="step-badge">STEP 02</span>
-          <h3 class="feature-title">Real-Time Telemetry</h3>
-          <p class="feature-desc">Watch live pulse waveforms, hybrid step counter metrics, and set up your personal emergency contact safety list.</p>
+        <div class="step-card reveal">
+          <div class="step-num">02</div>
+          <h3>Live Vitals &amp; AI Auto-Config</h3>
+          <p>
+            Heart Rate, SpO2, and Steps stream every 2 seconds. If a new watch model reports 0 on a sensor and your OpenRouter key is saved, AI automatically decodes its hex packets in the background.
+          </p>
         </div>
 
-        <div class="step-card">
-          <span class="step-badge">STEP 03</span>
-          <h3 class="feature-title">AI & SOS Protection</h3>
-          <p class="feature-desc">Enjoy 24/7 1-tap Emergency Siren + SMS dispatch with GPS location, backed by Gemini AI health guidance.</p>
+        <div class="step-card reveal">
+          <div class="step-num">03</div>
+          <h3>Reminders, Updates &amp; SOS</h3>
+          <p>
+            Stay on track with Medicine Reminders, receive in-app OTA update alerts, and trigger 1-tap GPS SOS or National Helpline 112 whenever an emergency strikes.
+          </p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Custom Smartwatch Hardware & BLE Ecosystem -->
-  <section class="ecosystem-section">
+  <!-- 6. Smartwatch & Diagnostic Ecosystem -->
+  <section id="ecosystem" class="section">
     <div class="container">
       <div class="section-header reveal">
-        <span class="section-tag">HARDWARE INTEGRATION</span>
-        <h2 class="section-title">Built for Wrist Rx Smartwatch Hardware</h2>
-        <p class="section-desc">Designed hand-in-hand for our custom Wrist Rx Smartwatch prototype with universal Bluetooth Low Energy (BLE) GATT protocols.</p>
+        <span class="section-eyebrow">HARDWARE ECOSYSTEM</span>
+        <h2 class="section-title">Built for Popular Indian &amp; Global Wearables</h2>
+        <p class="section-desc">
+          Verified packet parsers, real-time RSSI/MTU diagnostics, and community Watch Log Reports keep expanding compatibility.
+        </p>
       </div>
 
-      <div class="brand-chips-grid reveal">
-        <div class="brand-chip">⌚ Wrist Rx Watch (Custom Prototype)</div>
-        <div class="brand-chip">⚡ BLE 5.0 GATT Standard</div>
-        <div class="brand-chip">💓 Heart Rate GATT (0x180D)</div>
-        <div class="brand-chip">👟 Motion Sensor Pedometer</div>
-        <div class="brand-chip">🚨 Hardware SOS Switch</div>
-        <div class="brand-chip">☁️ Real-Time Telemetry Sync</div>
+      <div class="brand-chips-grid">
+        <div class="brand-chip reveal">
+          <span class="brand-badge">VERIFIED</span>
+          <h4>Noise &amp; Qube 2 (MOYOUNG-V2)</h4>
+          <p>Supports <code>0xFFF1</code> steps, <code>0x2A37</code> heart rate, and 2s <code>0xFEE3</code> SpO2 polling with 0-echo protection.</p>
+        </div>
+        <div class="brand-chip reveal">
+          <span class="brand-badge">AUTO-DETECT</span>
+          <h4>Fire-Boltt &amp; Moyoung BLE</h4>
+          <p>Automatic detection for Moyoung vendor services (<code>FEE0</code> / <code>FEE5</code> / <code>FFF0</code>) and vibration commands.</p>
+        </div>
+        <div class="brand-chip reveal">
+          <span class="brand-badge">GATT</span>
+          <h4>boAt &amp; Standard GATT</h4>
+          <p>Standard Heart Rate (<code>180D</code>), Battery (<code>180F</code>), and Health Thermometer/Pulse Oximeter services.</p>
+        </div>
+        <div class="brand-chip reveal">
+          <span class="brand-badge">AI RULE</span>
+          <h4>OpenRouter AI Watch Auto-Config</h4>
+          <p>Generates JSON byte-offset decoding rules automatically from raw BLE hex frames when sensors read zero.</p>
+        </div>
+        <div class="brand-chip reveal">
+          <span class="brand-badge">DIAGNOSTICS</span>
+          <h4>Live RSSI, MTU &amp; Log Report</h4>
+          <p>Inspect real signal strength, negotiated MTU size, and export raw BLE logs via Email or Share Sheet.</p>
+        </div>
+        <div class="brand-chip reveal">
+          <span class="brand-badge">UPDATES</span>
+          <h4>In-App OTA Updater</h4>
+          <p>Auto-checks for new APK releases on launch with release notes, red badge alerts, and 1-tap browser download.</p>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- Gemini AI Health Showcase Section -->
-  <section class="ai-section">
+  <!-- 7. OpenRouter AI Showcase -->
+  <section id="ai-coach" class="section section-alt">
     <div class="container">
       <div class="ai-card reveal">
-        <div class="section-header" style="margin-bottom: 24px;">
-          <span class="section-tag">Artificial Intelligence</span>
-          <h2 class="section-title" style="font-size: 34px;">Powered by Gemini AI Intelligence</h2>
-          <p class="section-desc">Ask your personal AI assistant anything about your cardio pulse trends, sleep metrics, and workout routines.</p>
+        <div class="ai-header">
+          <span class="section-eyebrow">OPENROUTER AI INTELLIGENCE</span>
+          <h2 class="section-title">Bring Your Own OpenRouter Key &amp; Model</h2>
+          <p class="section-desc">
+            No vendor lock-in. Pick free or custom models from the Settings dropdown, get clean formatted health routines without raw markdown clutter, and receive India-friendly INR cost guidance.
+          </p>
         </div>
 
         <div class="ai-prompts-grid">
           <div class="ai-prompt-box">
-            <div style="font-size: 12px; color: var(--primary-dark); font-weight: 700; margin-bottom: 4px;">PULSE ANALYSIS</div>
-            "What does my 72 BPM resting heart rate mean for cardio health?"
+            <div class="ai-prompt-tag">VITALS &amp; ROUTINE</div>
+            <p class="ai-prompt-text">"My watch shows 74 BPM resting heart rate and 98% SpO2. Build a daily hydration &amp; walking routine table."</p>
+            <div class="ai-reply-preview">
+              Clean structured routine table rendered with zero raw <code>**</code> or <code>###</code> symbols, auto-scrolled to your latest reply.
+            </div>
           </div>
 
           <div class="ai-prompt-box">
-            <div style="font-size: 12px; color: var(--primary-dark); font-weight: 700; margin-bottom: 4px;">WORKOUT PLANNER</div>
-            "Generate a 15-minute low-impact cardio warmup before my 5K run."
-          </div>
-
-          <div class="ai-prompt-box">
-            <div style="font-size: 12px; color: var(--primary-dark); font-weight: 700; margin-bottom: 4px;">PEDOMETER INSIGHTS</div>
-            "How many calories did I burn with 8,420 hybrid pedometer steps?"
+            <div class="ai-prompt-tag">AFFORDABLE CARE (INR)</div>
+            <p class="ai-prompt-text">"Suggest budget-friendly heart-healthy breakfast options and basic preventive checkup costs in India."</p>
+            <div class="ai-reply-preview">
+              Localized guidance with practical Indian Rupee (INR) estimates and 1-tap Cloud + Local chat wipe whenever you want a fresh start.
+            </div>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- FAQ Section -->
-  <section class="faq-section">
+  <!-- 8. Privacy, Lifecycle & Play Protect Safety -->
+  <section class="section">
     <div class="container">
       <div class="section-header reveal">
-        <span class="section-tag">FAQ</span>
+        <span class="section-eyebrow">PRIVACY &amp; RELIABILITY</span>
+        <h2 class="section-title">Transparent Data Control &amp; Clean Lifecycle</h2>
+      </div>
+
+      <div class="trust-grid">
+        <div class="trust-card reveal">
+          <h4>Cloud + Local Data Wipe</h4>
+          <p>Clearing data from <strong>Settings &rarr; Data &amp; Storage</strong> or the <strong>AI Chat Clean</strong> button wipes both local device storage and your synced cloud records.</p>
+        </div>
+        <div class="trust-card reveal">
+          <h4>Play Protect Safe SOS</h4>
+          <p>Uses Android's sanctioned Default Messages App intent (<code>ACTION_SENDTO</code>) and WhatsApp — zero invasive background <code>SEND_SMS</code> permissions.</p>
+        </div>
+        <div class="trust-card reveal">
+          <h4>Clean Background Termination</h4>
+          <p>Configured with <code>stopWithTask="true"</code> so closing Wrist Rx from recents cleanly shuts down BLE foreground notifications with zero ghost status.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. Collaborators -->
+  <section id="collaborators" class="section section-alt">
+    <div class="container">
+      <div class="section-header reveal">
+        <span class="section-eyebrow">TEAM &amp; COLLABORATORS</span>
+        <h2 class="section-title">Built With Passion &amp; Real-World Testing</h2>
+        <p class="section-desc">Tap any portrait to enlarge or connect with the team behind Wrist Rx.</p>
+      </div>
+
+      <div class="collaborators-grid">
+        <div class="collab-card reveal">
+          <button type="button" class="collab-photo-btn" onclick="previewImage('assets/images/contributors/agnik.jpg', 'Agnik Banerjee')" aria-label="Preview Agnik Banerjee portrait">
+            <div class="collab-photo-wrapper">
+              <img src="assets/images/contributors/agnik.jpg" alt="Agnik Banerjee" loading="lazy">
+            </div>
+          </button>
+          <h3>Agnik Banerjee</h3>
+          <p class="collab-role">Collaborator</p>
+          <a href="https://www.instagram.com/agnik._.banerjee?igsh=dzNxczk5dTdlZHJl" target="_blank" rel="noopener noreferrer" class="collab-social">Instagram &nearr;</a>
+        </div>
+
+        <div class="collab-card reveal">
+          <button type="button" class="collab-photo-btn" onclick="previewImage('assets/images/contributors/soyel.jpg', 'Sk Soyel')" aria-label="Preview Sk Soyel portrait">
+            <div class="collab-photo-wrapper">
+              <img src="assets/images/contributors/soyel.jpg" alt="Sk Soyel" loading="lazy">
+            </div>
+          </button>
+          <h3>Sk Soyel</h3>
+          <p class="collab-role">Collaborator</p>
+          <a href="https://www.instagram.com/soyel__27?igsh=OHdzaWJwZXFzNHN3" target="_blank" rel="noopener noreferrer" class="collab-social">Instagram &nearr;</a>
+        </div>
+
+        <div class="collab-card reveal">
+          <button type="button" class="collab-photo-btn" onclick="previewImage('assets/images/contributors/sanjana.jpg', 'Sanjana Singha')" aria-label="Preview Sanjana Singha portrait">
+            <div class="collab-photo-wrapper">
+              <img src="assets/images/contributors/sanjana.jpg" alt="Sanjana Singha" loading="lazy">
+            </div>
+          </button>
+          <h3>Sanjana Singha</h3>
+          <p class="collab-role">Collaborator</p>
+          <a href="https://www.instagram.com/sanjana_singh_2406?igsh=YWVyZHYyeDBiN2lj" target="_blank" rel="noopener noreferrer" class="collab-social">Instagram &nearr;</a>
+        </div>
+
+        <div class="collab-card reveal">
+          <button type="button" class="collab-photo-btn" onclick="previewImage('assets/images/contributors/shreyansh.jpg', 'Shreyansh Roy')" aria-label="Preview Shreyansh Roy portrait">
+            <div class="collab-photo-wrapper">
+              <img src="assets/images/contributors/shreyansh.jpg" alt="Shreyansh Roy" loading="lazy">
+            </div>
+          </button>
+          <h3>Shreyansh Roy</h3>
+          <p class="collab-role">Collaborator</p>
+          <a href="https://www.instagram.com/shreyansh.raw?igsh=dGlpczliM3l1aHcw" target="_blank" rel="noopener noreferrer" class="collab-social">Instagram &nearr;</a>
+        </div>
+
+        <div class="collab-card reveal">
+          <button type="button" class="collab-photo-btn" onclick="previewImage('assets/images/contributors/suchandra.jpg', 'Suchandra Jana')" aria-label="Preview Suchandra Jana portrait">
+            <div class="collab-photo-wrapper">
+              <img src="assets/images/contributors/suchandra.jpg" alt="Suchandra Jana" loading="lazy">
+            </div>
+          </button>
+          <h3>Suchandra Jana</h3>
+          <p class="collab-role">Collaborator</p>
+          <a href="https://www.instagram.com/suchandra______?igsh=MWd2ZTR6cHU4YzBlZA==" target="_blank" rel="noopener noreferrer" class="collab-social">Instagram &nearr;</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. FAQ Section -->
+  <section id="faq" class="section">
+    <div class="container">
+      <div class="section-header reveal">
+        <span class="section-eyebrow">FAQ</span>
         <h2 class="section-title">Frequently Asked Questions</h2>
-        <p class="section-desc">Everything you need to know about Wrist Rx health tracking and emergency protection.</p>
       </div>
 
-      <div class="faq-grid reveal">
-        <div class="faq-item">
-          <div class="faq-question">What smartwatch hardware is Wrist Rx built for?</div>
-          <div class="faq-answer">Wrist Rx is custom-engineered to seamlessly pair with our upcoming Wrist Rx Smartwatch hardware prototype, while maintaining universal BLE 5.0 GATT standard health service compatibility.</div>
-        </div>
+      <div class="faq-list">
+        <details class="faq-item reveal">
+          <summary>Which smartwatches work with Wrist Rx?</summary>
+          <p>Wrist Rx auto-detects Noise, Qube 2 (<code>MOYOUNG-V2</code>), Fire-Boltt, Moyoung, and boAt / standard GATT smartwatches. If an unrecognized watch reports 0 on any vital, OpenRouter AI Auto-Config can generate a custom decoding rule automatically, or you can send a 1-tap Watch Log Report.</p>
+        </details>
 
-        <div class="faq-item">
-          <div class="faq-question">How does the 1-Tap SOS Emergency feature work?</div>
-          <div class="faq-answer">When triggered, SOS activates a loud warning siren to alert people nearby and automatically dispatches emergency SMS messages containing your real-time Google Maps GPS coordinates to your emergency contacts.</div>
-        </div>
+        <details class="faq-item reveal">
+          <summary>How does the OpenRouter AI setup work?</summary>
+          <p>Go to <strong>Settings &rarr; OpenRouter API Config</strong>, select a free or custom model from the dropdown, and paste your OpenRouter API key. Your key powers both the AI Health Chat (with clean tables and INR guidance) and background Watch Auto-Config.</p>
+        </details>
 
-        <div class="faq-item">
-          <div class="faq-question">Is my health telemetry data kept private?</div>
-          <div class="faq-answer">100% Yes. Your heart rate telemetry, pedometer logs, and contact list remain encrypted on your local mobile device using SecureStorage. We never sell or track your personal health data.</div>
-        </div>
+        <details class="faq-item reveal">
+          <summary>Does Wrist Rx count steps from my phone or my watch?</summary>
+          <p>100% from your smartwatch over Bluetooth Low Energy. Phone accelerometer step inflation has been removed so your step count reflects your wrist wearable directly.</p>
+        </details>
 
-        <div class="faq-item">
-          <div class="faq-question">Does Wrist Rx work offline without internet?</div>
-          <div class="faq-answer">Yes! Bluetooth smartwatch telemetry, hybrid pedometer tracking, and SOS Emergency SMS work completely offline. Internet is only required when chatting with Gemini AI or enabling Cloud Sync backup.</div>
-        </div>
+        <details class="faq-item reveal">
+          <summary>Why is Google Play Protect safe with Wrist Rx?</summary>
+          <p>Wrist Rx does not request sensitive background <code>SEND_SMS</code> permissions. Emergency SOS opens your Default Messages App or WhatsApp with GPS coordinates pre-filled, and includes a direct 112 National Helpline dialer.</p>
+        </details>
       </div>
     </div>
   </section>
 
-  <!-- Project Collaborators Section -->
-  <section class="collaborators-section" id="collaborators">
+  <!-- 11. Footer -->
+  <footer class="footer">
     <div class="container">
-      <div class="section-header reveal">
-        <span class="section-tag">Team</span>
-        <h2 class="section-title">Project Collaborators</h2>
-        <p class="section-desc">Meet the talented contributors who helped build and shape Wrist Rx.</p>
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <div class="nav-brand">
+            <img src="assets/images/app_logo.png" alt="Wrist Rx Logo" class="nav-logo">
+            <span class="nav-title">Wrist Rx</span>
+          </div>
+          <p class="footer-tagline">
+            Smartwatch Health Telemetry, OpenRouter AI Coaching &amp; SOS Guardian — built by Rupam Bairagya.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Product</h4>
+          <ul>
+            <li><a href="#features">Features</a></li>
+            <li><a href="#how-it-works">Architecture</a></li>
+            <li><a href="#ecosystem">Watch Support</a></li>
+            <li><a href="#ai-coach">OpenRouter AI</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Legal &amp; Support</h4>
+          <ul>
+            <li><button type="button" class="footer-link-btn" onclick="openModal('privacy-modal')">Privacy Policy</button></li>
+            <li><button type="button" class="footer-link-btn" onclick="openModal('terms-modal')">Terms &amp; Conditions</button></li>
+            <li><button type="button" class="footer-link-btn" onclick="openModal('download-modal')">Download APK v1.0.1</button></li>
+            <li><a href="mailto:rupambairagya08@gmail.com">Developer Email</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Connect</h4>
+          <div class="social-buttons">
+            <a href="https://github.com/Rupam852" target="_blank" rel="noopener noreferrer" class="social-btn">GitHub</a>
+            <a href="https://www.instagram.com/_rupambairagya_?igsh=MWNsNHFiZzE4bnQ5OQ==" target="_blank" rel="noopener noreferrer" class="social-btn">Instagram</a>
+            <a href="https://link-flow-program.vercel.app/rupam-bairagya" target="_blank" rel="noopener noreferrer" class="social-btn">LinkFlow</a>
+          </div>
+        </div>
       </div>
 
-      <div class="collaborators-grid reveal">
-        <!-- Agnik Banerjee -->
-        <div class="collaborator-card">
-          <div class="collab-photo-wrapper" onclick="previewImage('assets/images/contributors/agnik.jpg', 'Agnik Banerjee', 'Project Contributor')">
-            <img src="assets/images/contributors/agnik.jpg" alt="Agnik Banerjee" class="collab-photo">
-          </div>
-          <div class="collab-name">Agnik Banerjee</div>
-          <div class="collab-role">Project Contributor</div>
-          <a href="https://www.instagram.com/agnik._.banerjee?igsh=dzNxczk5dTdlZHJl" target="_blank" rel="noopener noreferrer" class="insta-btn-circle" title="Instagram Profile">
-            <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-          </a>
-        </div>
-
-        <!-- Sk Soyel -->
-        <div class="collaborator-card">
-          <div class="collab-photo-wrapper" onclick="previewImage('assets/images/contributors/soyel.jpg', 'Sk Soyel', 'Project Contributor')">
-            <img src="assets/images/contributors/soyel.jpg" alt="Sk Soyel" class="collab-photo">
-          </div>
-          <div class="collab-name">Sk Soyel</div>
-          <div class="collab-role">Project Contributor</div>
-          <a href="https://www.instagram.com/soyel__27?igsh=OHdzaWJwZXFzNHN3" target="_blank" rel="noopener noreferrer" class="insta-btn-circle" title="Instagram Profile">
-            <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-          </a>
-        </div>
-
-        <!-- Sanjana Singha -->
-        <div class="collaborator-card">
-          <div class="collab-photo-wrapper" onclick="previewImage('assets/images/contributors/sanjana.jpg', 'Sanjana Singha', 'Project Contributor')">
-            <img src="assets/images/contributors/sanjana.jpg" alt="Sanjana Singha" class="collab-photo">
-          </div>
-          <div class="collab-name">Sanjana Singha</div>
-          <div class="collab-role">Project Contributor</div>
-          <a href="https://www.instagram.com/sanjana_singh_2406?igsh=YWVyZHYyeDBiN2lj" target="_blank" rel="noopener noreferrer" class="insta-btn-circle" title="Instagram Profile">
-            <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-          </a>
-        </div>
-
-        <!-- Shreyansh Roy -->
-        <div class="collaborator-card">
-          <div class="collab-photo-wrapper" onclick="previewImage('assets/images/contributors/shreyansh.jpg', 'Shreyansh Roy', 'Project Contributor')">
-            <img src="assets/images/contributors/shreyansh.jpg" alt="Shreyansh Roy" class="collab-photo">
-          </div>
-          <div class="collab-name">Shreyansh Roy</div>
-          <div class="collab-role">Project Contributor</div>
-          <a href="https://www.instagram.com/shreyansh.raw?igsh=dGlpczliM3l1aHcw" target="_blank" rel="noopener noreferrer" class="insta-btn-circle" title="Instagram Profile">
-            <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-          </a>
-        </div>
-
-        <!-- Suchandra Jana -->
-        <div class="collaborator-card">
-          <div class="collab-photo-wrapper" onclick="previewImage('assets/images/contributors/suchandra.jpg', 'Suchandra Jana', 'Project Contributor')">
-            <img src="assets/images/contributors/suchandra.jpg" alt="Suchandra Jana" class="collab-photo">
-          </div>
-          <div class="collab-name">Suchandra Jana</div>
-          <div class="collab-role">Project Contributor</div>
-          <a href="https://www.instagram.com/suchandra______?igsh=MWd2ZTR6cHU4YzBlZA==" target="_blank" rel="noopener noreferrer" class="insta-btn-circle" title="Instagram Profile">
-            <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-          </a>
-        </div>
+      <div class="footer-bottom">
+        <p>&copy; 2026 Wrist Rx. Developed by Rupam Bairagya.</p>
+        <p>Android ARM64 / ARMv7 Split Release &bull; Material 3</p>
       </div>
     </div>
-  </section>
+  </footer>
 
-
-  <!-- Interactive Photo Preview Modal -->
-  <div class="modal-overlay" id="img-modal-overlay" onclick="closeModal('img-modal-overlay')">
-    <div class="modal-card img-preview-card" onclick="event.stopPropagation()">
-      <div class="modal-close" onclick="closeModal('img-modal-overlay')">✖</div>
-      <div class="modal-title" id="img-modal-title">Photo Preview</div>
-      <div style="font-size: 13px; color: var(--primary-light);" id="img-modal-subtitle">Contributor</div>
+  <!-- Image Preview Modal -->
+  <div id="img-modal-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="img-modal-title" onclick="if(event.target === this) closeModal('img-modal-overlay')">
+    <div class="modal-card img-preview-card">
+      <button type="button" class="modal-close" aria-label="Close modal" onclick="closeModal('img-modal-overlay')">&times;</button>
+      <h3 id="img-modal-title" class="modal-title">Portrait</h3>
+      <p id="img-modal-subtitle" class="download-subtitle">Collaborator</p>
       <div class="img-preview-frame">
-        <img id="img-modal-src" src="" alt="Preview Photo">
+        <img id="img-modal-src" src="" alt="Collaborator Portrait">
       </div>
     </div>
   </div>
 
   <!-- Privacy Policy Modal -->
-  <div class="modal-overlay" id="privacy-modal" onclick="closeModal('privacy-modal')">
-    <div class="modal-card" onclick="event.stopPropagation()">
-      <div class="modal-close" onclick="closeModal('privacy-modal')">✖</div>
-      <div class="modal-title">Privacy Policy</div>
-      <div style="font-size: 13px; color: var(--primary);">Wrist Rx Local Data & Encryption Safeguards</div>
-      
+  <div id="privacy-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="privacy-modal-title" onclick="if(event.target === this) closeModal('privacy-modal')">
+    <div class="modal-card">
+      <button type="button" class="modal-close" aria-label="Close modal" onclick="closeModal('privacy-modal')">&times;</button>
+      <h3 id="privacy-modal-title" class="modal-title">Privacy Policy</h3>
       <div class="modal-body">
-        <p>At Wrist Rx, your privacy and health telemetry security are our highest priority.</p>
-        
-        <h4>1. Local On-Device Storage</h4>
-        <p>Your smartwatch heart rate, pedometer step data, and emergency contacts are stored locally on your mobile device using encrypted SecureStorage technology. We do not sell or monetize personal health telemetry.</p>
-        
-        <h4>2. Bluetooth & Location Permissions</h4>
-        <p>Bluetooth (BLE) permissions are used strictly to discover and receive sensor packets from your paired smartwatch. Location access is required by Android OS for BLE scanning and attaching precise GPS coordinates during emergency SOS alerts.</p>
-        
-        <h4>3. Sync on Cloud Feature</h4>
-        <p>When you manually enable "Sync on Cloud", your profile and emergency contact settings are backed up to our cloud server to ensure instant recovery across your devices.</p>
+        <h4>1. Smartwatch Telemetry &amp; Local Storage</h4>
+        <p>Your Heart Rate, SpO2, and Step readings are received directly over Bluetooth Low Energy from your smartwatch. Telemetry is stored locally and optionally synced for your session.</p>
+        <h4>2. OpenRouter AI &amp; Watch Auto-Config</h4>
+        <p>When you configure your OpenRouter API key in Settings, prompts and anonymized BLE hex patterns are sent to OpenRouter solely to generate health responses or watch decoding rules.</p>
+        <h4>3. Full Cloud &amp; Local Data Wipe</h4>
+        <p>You can permanently delete both local app data and synced cloud records anytime via <strong>Settings &rarr; Data &amp; Storage</strong> or the <strong>AI Chat Clean</strong> button.</p>
       </div>
     </div>
   </div>
 
   <!-- Terms & Conditions Modal -->
-  <div class="modal-overlay" id="terms-modal" onclick="closeModal('terms-modal')">
-    <div class="modal-card" onclick="event.stopPropagation()">
-      <div class="modal-close" onclick="closeModal('terms-modal')">✖</div>
-      <div class="modal-title">Terms & Conditions</div>
-      <div style="font-size: 13px; color: var(--primary);">Terms of Service for Wrist Rx</div>
-      
+  <div id="terms-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="terms-modal-title" onclick="if(event.target === this) closeModal('terms-modal')">
+    <div class="modal-card">
+      <button type="button" class="modal-close" aria-label="Close modal" onclick="closeModal('terms-modal')">&times;</button>
+      <h3 id="terms-modal-title" class="modal-title">Terms &amp; Conditions</h3>
       <div class="modal-body">
-        <p>By downloading and using the Wrist Rx application, you agree to the following terms:</p>
-        
-        <h4>1. Emergency SOS Disclaimer</h4>
-        <p>Wrist Rx SOS Emergency features send SMS messages using your carrier network. Signal availability, carrier charges, and device battery status may affect SMS delivery speed.</p>
-        
-        <h4>2. Medical Advice Disclaimer</h4>
-        <p>Wrist Rx and Gemini AI recommendations provide general wellness insights and are not a substitute for professional medical diagnosis or clinical consultation.</p>
-        
-        <h4>3. Open Usage</h4>
-        <p>Wrist Rx is free to use for personal health tracking and emergency protection.</p>
+        <h4>1. Wellness &amp; Informational Use</h4>
+        <p>Wrist Rx is a wellness companion and emergency assistance tool. It is not a certified medical device and does not replace professional medical diagnosis or treatment.</p>
+        <h4>2. Emergency SOS &amp; 112 Helpline</h4>
+        <p>SOS dispatch relies on your device's GPS, cellular/internet connectivity, and Default Messages App or WhatsApp. Always verify critical emergency calls directly.</p>
+        <h4>3. Open-Source &amp; Diagnostics</h4>
+        <p>Watch Log Reports submitted by users are voluntary and used strictly to improve smartwatch BLE protocol compatibility.</p>
       </div>
     </div>
   </div>
 
-  <!-- Footer -->
-  <footer class="footer">
-    <div class="container">
-      <div class="footer-grid">
-        <div class="footer-brand">
-          <a href="#" class="nav-brand">
-            <img src="assets/images/app_logo.png" alt="Wrist Rx Logo" class="nav-logo">
-            <span class="nav-title">Wrist Rx</span>
-          </a>
-          <p>Your Personal Health Companion Smartwatch App with Real-time BLE Sync, SOS Emergency Protection, and Gemini AI.</p>
-        </div>
+  <!-- Download APK Modal -->
+  <div id="download-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="download-modal-title" onclick="if(event.target === this) closeModal('download-modal')">
+    <div class="modal-card download-modal-content">
+      <button type="button" class="modal-close" aria-label="Close modal" onclick="closeModal('download-modal')">&times;</button>
+      <h3 id="download-modal-title" class="modal-title">Download Wrist Rx</h3>
+      <p class="download-subtitle">Android Release APK v1.0.1 &bull; Play Protect Safe</p>
 
-        <div>
-          <h4 class="footer-title">Navigation</h4>
-          <ul class="footer-links">
-            <li><a onclick="scrollToSection('features')">Features</a></li>
-            <li><a onclick="scrollToSection('collaborators')">Collaborators</a></li>
-            <li><a href="https://neo-files-transfer.pages.dev/download/ad3a54a49ab4" target="_blank" rel="noopener noreferrer">Download APK</a></li>
-          </ul>
-        </div>
-
-        <div>
-          <h4 class="footer-title">Legal</h4>
-          <ul class="footer-links">
-            <li><a onclick="openModal('privacy-modal')">Privacy Policy</a></li>
-            <li><a onclick="openModal('terms-modal')">Terms & Conditions</a></li>
-          </ul>
-        </div>
-
-        <div>
-          <h4 class="footer-title">Developer Connect</h4>
-          <div class="social-links">
-
-            <a href="https://github.com/Rupam852" target="_blank" rel="noopener noreferrer" class="social-btn">
-              <svg width="16" height="16" class="social-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.483 0-.237-.009-.868-.013-1.703-2.782.604-3.369-1.342-3.369-1.342-.454-1.154-1.11-1.462-1.11-1.462-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.579.688.481C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z"/></svg>
-              <div class="social-btn-text">
-                <span class="social-btn-name">GitHub</span>
-                <span class="social-btn-desc">Open source projects & code</span>
-              </div>
-            </a>
-
-            <a href="https://www.instagram.com/_rupambairagya_?igsh=MWNsNHFiZzE4bnQ5OQ==" target="_blank" rel="noopener noreferrer" class="social-btn">
-              <svg width="16" height="16" class="social-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-              <div class="social-btn-text">
-                <span class="social-btn-name">Instagram</span>
-                <span class="social-btn-desc">Follow for updates & behind the scenes</span>
-              </div>
-            </a>
-
-            <a href="https://link-flow-program.vercel.app/rupam-bairagya" target="_blank" rel="noopener noreferrer" class="social-btn">
-              <svg width="16" height="16" class="social-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-              <div class="social-btn-text">
-                <span class="social-btn-name">LinkFlow</span>
-                <span class="social-btn-desc">All my links in one place</span>
-              </div>
-            </a>
-
-          </div>
-        </div>
+      <div class="qr-box">
+        <img src="assets/images/qr_download.png" alt="Scan QR Code to download Wrist Rx APK">
       </div>
+      <p class="qr-caption">Scan with your Android camera or download directly below</p>
 
-      <div class="footer-bottom" style="justify-content: center;">
-        <div>© 2026 Wrist Rx. All rights reserved.</div>
-      </div>
-    </div>
-  </footer>
-
-
-  <!-- ══ Download Modal ═══════════════════════════════════════════════════ -->
-  <div class="modal-overlay" id="download-modal" onclick="closeModalOnOverlay(event, 'download-modal')" role="dialog" aria-modal="true" aria-labelledby="download-modal-title">
-    <div class="modal-content download-modal-content">
-
-      <!-- Close button -->
-      <button class="modal-close" onclick="closeModal('download-modal')" aria-label="Close">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-
-      <!-- Header -->
-      <div class="download-modal-header">
-        <img src="assets/images/app_logo.png" alt="Wrist Rx" class="download-modal-logo">
-        <div>
-          <h2 id="download-modal-title" class="download-modal-title">Download Wrist Rx</h2>
-          <p class="download-modal-subtitle">Android APK — Free &amp; Open Source</p>
-        </div>
-      </div>
-
-      <!-- Version badge -->
-      <div class="download-version-badge">
-        <span class="download-badge-dot"></span>
-        v1.0.1 &nbsp;·&nbsp; Android 6.0+ &nbsp;·&nbsp; ~22 MB
-      </div>
-
-      <!-- QR Code -->
-      <div class="download-qr-wrapper">
-        <p class="download-qr-label">📱 Scan with your phone to download</p>
-        <div class="download-qr-box">
-          <img src="assets/images/qr_download.png" alt="Scan QR code to download Wrist Rx APK" class="download-qr-img">
-        </div>
-        <p class="download-qr-hint">Point your camera at the QR code</p>
-      </div>
-
-      <!-- Divider -->
-      <div class="download-divider"><span>or download directly</span></div>
-
-      <!-- Direct link -->
       <div class="download-link-row">
-        <div class="download-link-box" id="download-link-text">https://neo-files-transfer.pages.dev/download/ad3a54a49ab4</div>
-        <button class="download-copy-btn" id="copy-btn" onclick="copyDownloadLink()" title="Copy link">
+        <input type="text" id="download-url-input" value="https://neo-files-transfer.pages.dev/download/ad3a54a49ab4" readonly aria-label="APK Download URL">
+        <button type="button" class="copy-btn" id="copy-btn" onclick="copyDownloadLink()" aria-label="Copy download link">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
         </button>
       </div>
 
-      <!-- Download button -->
-      <a href="https://neo-files-transfer.pages.dev/download/ad3a54a49ab4" target="_blank" rel="noopener noreferrer" class="download-main-btn">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        Download APK
+      <a href="https://neo-files-transfer.pages.dev/download/ad3a54a49ab4" target="_blank" rel="noopener noreferrer" class="btn-primary download-direct-btn">
+        Download APK Now
       </a>
-
-      <p class="download-note">⚠️ Enable "Install from unknown sources" in Android settings before installing.</p>
     </div>
   </div>
 
-  <script src="script.js?v=6"></script>
+  <script src="script.js"></script>
 </body>
 </html>

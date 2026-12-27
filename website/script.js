@@ -65,15 +65,17 @@ function closeModal(modalId) {
 }
 
 // Photo Preview Modal Function
-function previewImage(src, name, role) {
+function previewImage(src, name, role = 'Collaborator') {
   const modalSrc = document.getElementById('img-modal-src');
   const modalTitle = document.getElementById('img-modal-title');
   const modalSubtitle = document.getElementById('img-modal-subtitle');
   
-  if (modalSrc && modalTitle && modalSubtitle) {
+  if (modalSrc && modalTitle) {
     modalSrc.src = src;
     modalTitle.textContent = name;
-    modalSubtitle.textContent = role;
+    if (modalSubtitle) {
+      modalSubtitle.textContent = role;
+    }
     openModal('img-modal-overlay');
   }
 }
@@ -85,6 +87,7 @@ document.addEventListener('keydown', (e) => {
     closeModal('img-modal-overlay');
     closeModal('privacy-modal');
     closeModal('terms-modal');
+    closeModal('download-modal');
   }
 });
 
