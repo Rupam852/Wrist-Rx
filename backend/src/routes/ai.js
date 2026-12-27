@@ -207,4 +207,54 @@ router.post('/onboarding/complete', authMiddleware, async (req, res) => {
   }
 });
 
+// POST /api/ai/watch-autoconfig — Analyze raw BLE logs & return dynamic JSON decoding rules
+router.post('/watch-autoconfig', authMiddleware, async (req, res) => {
+  try {
+    const { apiKey, model, watchName, manufacturer, logs } = req.body;
+    if (!apiKey) return res.status(400).json({ success: false, message: 'OpenRouter API key is required' });
+    if (!logs || !Array.isArray(logs) || logs.length === 0) {
+      return res.status(400).json({ success: false, message: 'Watch BLE logs are required' });
+    }
+
+    const prompt = `You are an embedded BLE smartwatch protocol engineer.
+Analyze these raw BLE logs for watch "${watchName || 'Unknown'}" (Manufacturer: "${manufacturer || 'Unknown'}") and return ONLY valid JSON (no markdown, no code fences) with this exact schema:
+{
+  "rules": [
+    {
+      "uuidContains": "lowercase hex uuid substring like fee3 or fff1",
+      "headerHex": "optional space-separated hex prefix like FE EA or empty string",
+      "metric": "hr | spo2 | steps | battery",
+      "cmdIndex": -1,
+      "cmdValueHex": "",
+      "valueIndex": 0,
+      "byteCount": 1
+    }
+  ],
+  "txProbesHex": ["optional hex strings like AB 51"],
+  "summary": "one-line summary"
+}
+
+Logs:
+${logs.slice(-60).join('\n')}`;
+
+    const raw = await callOpenRouter(apiKey, model, [
+      { role: 'user', content: prompt },
+    ]);
+
+    if (isErrorResponse(raw)) {
+      return res.status(502).json({ success: false, message: raw });
+    }
+
+    const jsonMatch = raw.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) {
+      return res.status(422).json({ success: false, message: 'AI did not return valid JSON rules' });
+    }
+
+    const config = JSON.parse(jsonMatch[0]);
+    res.json({ success: true, config });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
 module.exports = router;

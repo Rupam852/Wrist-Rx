@@ -22,6 +22,7 @@ class ApiConstants {
 
   // AI
   static const String aiChat = '/api/ai/chat';
+  static const String aiWatchAutoConfig = '/api/ai/watch-autoconfig';
   static String aiConversation(String uid) => '/api/ai/conversation/$uid';
   static const String aiOnboardingComplete = '/api/ai/onboarding/complete';
 

@@ -12,6 +12,8 @@ import '../auth/auth_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'watch_protocol_registry.dart';
 import 'watch_log_provider.dart';
+import 'watch_ai_autoconfig.dart';
+import '../auth/auth_provider.dart';
 
 
 
@@ -94,6 +96,8 @@ class WatchNotifier extends StateNotifier<WatchState> {
   final List<BluetoothCharacteristic> _readableCharacteristics = [];
   Timer? _watchPingTimer;
   int _pingCycle = 0; // Rotating probe cycle index
+  WatchAiConfig? _aiWatchConfig;
+  bool _aiAutoConfigAttempted = false;
 
 
   Future<void> connectViaBluetooth(BluetoothDevice device) async {
@@ -174,6 +178,11 @@ class WatchNotifier extends StateNotifier<WatchState> {
 
       // Start foreground service to keep BLE connection alive in background/when app closed
       WatchForegroundService().start(watchName: device.platformName).catchError((_) => null);
+
+      // Load cached AI rule or run background AI auto-config if OpenRouter key is set
+      _aiAutoConfigAttempted = false;
+      _aiWatchConfig = await WatchAiAutoConfigService.loadCachedConfig(device.platformName);
+      Future.delayed(const Duration(seconds: 8), () => _runAiAutoConfigIfNeeded(device.platformName));
     } catch (e) {
       ref.read(watchBleLogsProvider.notifier).log(
             type: WatchLogType.error,
@@ -449,6 +458,37 @@ class WatchNotifier extends StateNotifier<WatchState> {
     }
   }
 
+  Future<void> _runAiAutoConfigIfNeeded(String watchName) async {
+    if (_aiAutoConfigAttempted || state.status != WatchConnectionStatus.connected) return;
+    _aiAutoConfigAttempted = true;
+
+    final h = ref.read(healthProvider);
+    final missingMetric = h.heartRate <= 0 || h.steps <= 0 || h.spo2 <= 0;
+    if (!missingMetric && _aiWatchConfig != null) return;
+
+    final rxLogs = ref
+        .read(watchBleLogsProvider)
+        .where((l) => l.type == WatchLogType.rx || l.type == WatchLogType.gatt)
+        .map((l) => l.formatLine())
+        .toList();
+    if (rxLogs.length < 3) return;
+
+    final model = ref.read(userModelProvider)?.settings.aiModel ?? 'openrouter/free';
+    final cfg = await WatchAiAutoConfigService.analyzeAndSave(
+      watchName: watchName,
+      manufacturer: state.manufacturer ?? 'Unknown',
+      model: model,
+      logLines: rxLogs,
+    );
+    if (cfg != null) {
+      _aiWatchConfig = cfg;
+      ref.read(watchBleLogsProvider.notifier).log(
+            type: WatchLogType.info,
+            message: 'AI Auto-Config applied (${cfg.rules.length} rules): ${cfg.summary}',
+          );
+    }
+  }
+
   /// Public API: Returns real live BLE link metrics (RSSI, MTU, GATT channel counts)
   Future<({bool connected, int? rssi, int mtu, int writeChars, int readChars})> probeRealBleLink() async {
     final dev = _connectedDevice;
@@ -720,6 +760,44 @@ class WatchNotifier extends StateNotifier<WatchState> {
         }
       }
       return; // This UUID is Steps - don't fall through
+    }
+
+    // 🎯 Apply AI Auto-Configured dynamic BLE rules (validated by _saveAndPush sanity bounds)
+    final aiCfg = _aiWatchConfig;
+    if (aiCfg != null) {
+      for (final rule in aiCfg.rules) {
+        final decoded = rule.tryDecode(bytes, u);
+        if (decoded == null) continue;
+        switch (rule.metric) {
+          case 'hr':
+            if (decoded >= 40 && decoded <= 240) {
+              ref.read(hrSupportedProvider.notifier).state = true;
+              _saveAndPush({'heartRate': decoded});
+              return;
+            }
+            break;
+          case 'spo2':
+            if (decoded >= 70 && decoded <= 100) {
+              ref.read(spo2SupportedProvider.notifier).state = true;
+              _saveAndPush({'spo2': decoded});
+              return;
+            }
+            break;
+          case 'steps':
+            if (decoded >= 0 && decoded < 200000) {
+              ref.read(stepsSupportedProvider.notifier).state = true;
+              _saveAndPush({'steps': decoded});
+              return;
+            }
+            break;
+          case 'battery':
+            if (decoded >= 0 && decoded <= 100) {
+              ref.read(watchBatteryProvider.notifier).state = decoded;
+              return;
+            }
+            break;
+        }
+      }
     }
 
     // ── PRIORITY 2: Vendor/Proprietary Protocol by Header Byte ─────────────
