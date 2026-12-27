@@ -3,6 +3,46 @@
    Developed by Rupam Bairagya
    ════════════════════════════════════════════════════════════════ */
 
+// ── Theme Toggle (Dark / Eye-Comfort Light Mode) ──────────────────────
+(function initThemeToggle() {
+  const root = document.documentElement;
+  const toggleBtn = document.getElementById('theme-toggle');
+
+  function applyTheme(theme) {
+    if (theme === 'light') {
+      root.setAttribute('data-theme', 'light');
+      if (toggleBtn) {
+        toggleBtn.setAttribute('aria-label', 'Switch to Dark Mode');
+        toggleBtn.setAttribute('title', 'Switch to Dark Mode');
+        toggleBtn.setAttribute('aria-pressed', 'true');
+      }
+    } else {
+      root.removeAttribute('data-theme');
+      if (toggleBtn) {
+        toggleBtn.setAttribute('aria-label', 'Switch to Light Mode');
+        toggleBtn.setAttribute('title', 'Switch to Light Mode');
+        toggleBtn.setAttribute('aria-pressed', 'false');
+      }
+    }
+  }
+
+  let savedTheme = 'dark';
+  try {
+    savedTheme = localStorage.getItem('wristrx_theme') || 'dark';
+  } catch (_) {}
+  applyTheme(savedTheme);
+
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      applyTheme(next);
+      try {
+        localStorage.setItem('wristrx_theme', next);
+      } catch (_) {}
+    });
+  }
+})();
+
 // Smooth Scroll to Section without updating URL address bar
 function scrollToSection(sectionId) {
   const element = document.getElementById(sectionId);
