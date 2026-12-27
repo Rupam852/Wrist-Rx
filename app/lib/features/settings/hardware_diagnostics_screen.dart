@@ -6,7 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/services/top_toast_service.dart';
 import '../watch/watch_provider.dart';
-import '../watch/watch_protocol_registry.dart';
+import '../watch/watch_log_provider.dart';
 import '../home/health_provider.dart';
 
 enum DiagnosticStatus { idle, running, passed, failed }
@@ -188,43 +188,59 @@ class _HardwareDiagnosticsScreenState extends ConsumerState<HardwareDiagnosticsS
     }
   }
 
-  // ── Individual Test Logic ──────────────────────────────────────────────────
+  // ── Individual Test Logic (100% Real BLE & Telemetry Checks) ───────────────
   Future<void> _executeSingleTest(DiagnosticItem item, WatchState watchState) async {
     final healthState = ref.read(healthProvider);
+    final logs = ref.read(watchBleLogsProvider);
 
     try {
       switch (item.id) {
         case 'ble_link':
-          await Future.delayed(const Duration(milliseconds: 300));
-          if (watchState.status == WatchConnectionStatus.connected) {
-            item.status = DiagnosticStatus.passed;
-            item.resultMessage = 'GATT Link Connected (${watchState.deviceName ?? "Smartwatch"})';
-          } else {
+          final link = await ref.read(watchProvider.notifier).probeRealBleLink();
+          if (!link.connected) {
             item.status = DiagnosticStatus.failed;
-            item.failureRootCause = 'BLE link is ${watchState.status.name}; expected connected.';
+            item.failureRootCause = 'BLE device is not connected.';
+          } else if (link.writeChars == 0 && link.readChars == 0) {
+            item.status = DiagnosticStatus.failed;
+            item.failureRootCause = 'Connected, but 0 usable GATT read/write characteristics were discovered.';
+          } else {
+            final rssiStr = link.rssi != null ? '${link.rssi} dBm' : 'N/A';
+            item.status = DiagnosticStatus.passed;
+            item.resultMessage =
+                'RSSI: $rssiStr • MTU: ${link.mtu} • ${link.writeChars} TX / ${link.readChars} RX GATT channels';
           }
           break;
 
         case 'clock_sync':
-          final now = DateTime.now();
+          final txBefore = logs.where((l) => l.type == WatchLogType.tx).length;
           ref.read(watchProvider.notifier).triggerWatchSyncManually();
-          item.status = DiagnosticStatus.passed;
-          item.resultMessage = 'Clock Sync Command Dispatched: ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+          await Future.delayed(const Duration(milliseconds: 500));
+          final txAfter = ref.read(watchBleLogsProvider).where((l) => l.type == WatchLogType.tx).length;
+          if (txAfter > txBefore) {
+            final now = DateTime.now();
+            item.status = DiagnosticStatus.passed;
+            item.resultMessage =
+                'Dispatched ${txAfter - txBefore} real TX probe(s) at ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+          } else {
+            item.status = DiagnosticStatus.failed;
+            item.failureRootCause = 'No GATT write channels responded to clock/sync TX probe.';
+          }
           break;
 
         case 'steps_telemetry':
           await Future.delayed(const Duration(milliseconds: 400));
           final stepsSupported = ref.read(stepsSupportedProvider);
           final steps = healthState.steps;
+          final rxCount = ref.read(watchBleLogsProvider).where((l) => l.type == WatchLogType.rx).length;
           if (!stepsSupported) {
             item.status = DiagnosticStatus.failed;
             item.failureRootCause = 'Watch reported no pedometer service.';
-          } else if (steps >= 0) {
+          } else if (steps > 0) {
             item.status = DiagnosticStatus.passed;
-            item.resultMessage = 'Live Watch Steps: $steps steps recorded';
+            item.resultMessage = 'Live Watch Steps: $steps steps ($rxCount RX packets captured)';
           } else {
             item.status = DiagnosticStatus.failed;
-            item.failureRootCause = 'Steps payload returned invalid count.';
+            item.failureRootCause = 'Steps = 0 ($rxCount RX packets). Walk a few steps or check Watch Log Report.';
           }
           break;
 
@@ -237,10 +253,10 @@ class _HardwareDiagnosticsScreenState extends ConsumerState<HardwareDiagnosticsS
             item.failureRootCause = 'Watch hardware did not advertise Heart Rate sensor.';
           } else if (hr > 0) {
             item.status = DiagnosticStatus.passed;
-            item.resultMessage = 'Live Heart Rate: ${hr.toInt()} BPM (PPG sensor active)';
+            item.resultMessage = 'Verified Live Heart Rate: ${hr.toInt()} BPM';
           } else {
-            item.status = DiagnosticStatus.passed;
-            item.resultMessage = 'PPG Sensor Ready • Wear watch on wrist for live BPM';
+            item.status = DiagnosticStatus.failed;
+            item.failureRootCause = 'No live BPM received (HR = 0). Wear watch tightly on wrist and start HR reading.';
           }
           break;
 
@@ -249,47 +265,55 @@ class _HardwareDiagnosticsScreenState extends ConsumerState<HardwareDiagnosticsS
           final bpSupported = ref.read(bpSupportedProvider);
           final sys = healthState.systolic;
           final dia = healthState.diastolic;
-          if (!bpSupported) {
+          if (!bpSupported || sys <= 0 || dia <= 0) {
             item.status = DiagnosticStatus.failed;
-            item.failureRootCause = 'Watch hardware does not support Blood Pressure telemetry.';
-          } else if (sys > 0 && dia > 0) {
-            item.status = DiagnosticStatus.passed;
-            item.resultMessage = 'Live Pressure: ${sys.toInt()}/${dia.toInt()} mmHg';
+            item.failureRootCause = !bpSupported
+                ? 'Blood Pressure sensor not supported on ${watchState.deviceName ?? "this watch"}.'
+                : 'No live BP reading received (0/0 mmHg).';
           } else {
             item.status = DiagnosticStatus.passed;
-            item.resultMessage = 'BP Sensor Standby • Supported via protocol stream';
+            item.resultMessage = 'Verified Live Pressure: ${sys.toInt()}/${dia.toInt()} mmHg';
           }
           break;
 
         case 'battery_telemetry':
           final batt = ref.read(watchBatteryProvider);
           final charging = ref.read(watchIsChargingProvider);
-          if (batt >= 0 && batt <= 100) {
+          final hasBattRx = ref.read(watchBleLogsProvider).any(
+                (l) => l.type == WatchLogType.rx && (l.uuid?.toLowerCase().contains('2a19') ?? false),
+              );
+          if (hasBattRx && batt >= 0 && batt <= 100) {
             item.status = DiagnosticStatus.passed;
-            item.resultMessage = 'Battery: $batt% ${charging ? "(Charging ⚡)" : "(Discharging)"}';
+            item.resultMessage = 'Live GATT Battery: $batt% ${charging ? "(Charging ⚡)" : "(Discharging)"}';
           } else {
             item.status = DiagnosticStatus.failed;
-            item.failureRootCause = 'Invalid battery reading ($batt%).';
+            item.failureRootCause = 'No live 0x2A19 battery packet received from watch yet (cached: $batt%).';
           }
           break;
 
         case 'reminder_push':
           final res = await ref.read(watchProvider.notifier).testWatchAlert()
               .timeout(const Duration(seconds: 12), onTimeout: () => (success: false, channelsCount: 0));
-          if (res.success) {
+          if (res.success && res.channelsCount > 0) {
             item.status = DiagnosticStatus.passed;
             item.resultMessage = 'Triple-Pulse BLE Wave Sent to ${res.channelsCount} GATT Channel(s)';
           } else {
             item.status = DiagnosticStatus.failed;
-            item.failureRootCause = 'Watch GATT write characteristic timed out or Android Notification Access disabled in phone settings.';
+            item.failureRootCause = 'No writable GATT channel accepted haptic alert.';
           }
           break;
 
         case 'sos_channel':
-          await ref.read(watchProvider.notifier).sendSosAlert()
-              .timeout(const Duration(seconds: 12), onTimeout: () => null);
-          item.status = DiagnosticStatus.passed;
-          item.resultMessage = 'SOS Haptic Burst & Foreground Channel Active';
+          final link = await ref.read(watchProvider.notifier).probeRealBleLink();
+          if (!link.connected || link.writeChars == 0) {
+            item.status = DiagnosticStatus.failed;
+            item.failureRootCause = 'Cannot dispatch watch SOS vibration: 0 writable GATT channels.';
+          } else {
+            await ref.read(watchProvider.notifier).sendSosAlert()
+                .timeout(const Duration(seconds: 12), onTimeout: () => null);
+            item.status = DiagnosticStatus.passed;
+            item.resultMessage = 'SOS Haptic Burst Sent to ${link.writeChars} GATT Channel(s)';
+          }
           break;
 
         default:

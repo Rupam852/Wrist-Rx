@@ -425,6 +425,26 @@ class WatchNotifier extends StateNotifier<WatchState> {
     }
   }
 
+  /// Public API: Returns real live BLE link metrics (RSSI, MTU, GATT channel counts)
+  Future<({bool connected, int? rssi, int mtu, int writeChars, int readChars})> probeRealBleLink() async {
+    final dev = _connectedDevice;
+    if (dev == null || state.status != WatchConnectionStatus.connected) {
+      return (connected: false, rssi: null, mtu: 0, writeChars: 0, readChars: 0);
+    }
+    int? rssi;
+    try {
+      rssi = await dev.readRssi().timeout(const Duration(seconds: 3));
+    } catch (_) {}
+    final mtu = dev.mtuNow;
+    return (
+      connected: true,
+      rssi: rssi,
+      mtu: mtu,
+      writeChars: _writeCharacteristics.length,
+      readChars: _readableCharacteristics.length,
+    );
+  }
+
   /// Public API: Manually trigger watch sync probe burst (e.g. during hardware diagnostics)
   void triggerWatchSyncManually() {
     _triggerWatchSync();
