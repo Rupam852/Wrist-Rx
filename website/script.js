@@ -91,20 +91,27 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// Intersection Observer for Smooth Scroll Reveal
+// Intersection Observer for Smooth Scroll Reveal (staggered cascade on scroll)
 document.addEventListener('DOMContentLoaded', () => {
   const revealElements = document.querySelectorAll('.reveal');
-  
+
+  if (!('IntersectionObserver' in window)) {
+    revealElements.forEach(el => el.classList.add('active'));
+    return;
+  }
+
   const revealObserver = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
         entry.target.classList.add('active');
+      } else if (entry.boundingClientRect.top > window.innerHeight * 0.9) {
+        entry.target.classList.remove('active');
       }
     });
   }, {
     root: null,
-    threshold: 0.1,
-    rootMargin: '0px 0px -40px 0px'
+    threshold: 0.08,
+    rootMargin: '0px 0px -50px 0px'
   });
 
   revealElements.forEach(el => revealObserver.observe(el));

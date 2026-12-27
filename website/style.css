@@ -124,13 +124,52 @@ code {
 /* ── Scroll Reveal ──────────────────────────────────────────────── */
 .reveal {
   opacity: 0;
-  transform: translateY(24px);
-  transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateY(38px) scale(0.97);
+  transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
 }
 
 .reveal.active {
   opacity: 1;
-  transform: translateY(0);
+  transform: translateY(0) scale(1);
+}
+
+.bento-grid .reveal:nth-child(2),
+.features-grid .reveal:nth-child(2),
+.steps-grid .reveal:nth-child(2),
+.brand-chips-grid .reveal:nth-child(2),
+.trust-grid .reveal:nth-child(2),
+.collaborators-grid .reveal:nth-child(2),
+.faq-list .reveal:nth-child(2) { transition-delay: 0.08s; }
+
+.bento-grid .reveal:nth-child(3),
+.features-grid .reveal:nth-child(3),
+.steps-grid .reveal:nth-child(3),
+.brand-chips-grid .reveal:nth-child(3),
+.trust-grid .reveal:nth-child(3),
+.collaborators-grid .reveal:nth-child(3),
+.faq-list .reveal:nth-child(3) { transition-delay: 0.16s; }
+
+.bento-grid .reveal:nth-child(4),
+.features-grid .reveal:nth-child(4),
+.brand-chips-grid .reveal:nth-child(4),
+.collaborators-grid .reveal:nth-child(4),
+.faq-list .reveal:nth-child(4) { transition-delay: 0.24s; }
+
+.features-grid .reveal:nth-child(5),
+.brand-chips-grid .reveal:nth-child(5),
+.collaborators-grid .reveal:nth-child(5) { transition-delay: 0.32s; }
+
+.features-grid .reveal:nth-child(6),
+.brand-chips-grid .reveal:nth-child(6) { transition-delay: 0.4s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
 
 /* ── Buttons ────────────────────────────────────────────────────── */
