@@ -14,6 +14,8 @@ import '../../shared/models/models.dart';
 import '../auth/auth_provider.dart';
 import '../home/health_provider.dart';
 import '../ai/ai_provider.dart';
+import '../watch/watch_log_provider.dart';
+import '../reminders/reminder_provider.dart';
 import 'hardware_diagnostics_screen.dart';
 import 'app_update_provider.dart';
 
@@ -331,7 +333,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               children: [
                 Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 26),
                 SizedBox(width: 8),
-                Text('Wipe All Local Data?', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
+                Text('Wipe All Cloud & Local Data?', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
               ],
             ),
             IconButton(
@@ -343,7 +345,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ],
         ),
         content: const Text(
-          'Are you sure you want to clean all your local health metrics, steps, location data, and AI chat history from this device?\n\nThis action cannot be undone and resets the app state like a brand new installation.',
+          'Are you sure you want to permanently wipe all your cloud & local data (health metrics, steps, GPS, AI chat history, reminders, SOS logs, and API keys)?\n\nThis action cannot be undone.',
           style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.4),
         ),
         actions: [
@@ -358,19 +360,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               onPressed: () async {
                 Navigator.pop(ctx);
                 setState(() => _isCleaningData = true);
+                bool cloudWiped = false;
                 try {
                   final uid = FirebaseAuth.instance.currentUser?.uid;
                   if (uid != null) {
                     final api = ApiService();
                     await api.delete(ApiConstants.cleanHealthData(uid));
+                    cloudWiped = true;
                   }
+                } catch (_) {}
+
+                try {
+                  await StorageService.clear();
+                  _apiKeyController.clear();
                   ref.read(healthProvider.notifier).reset();
                   ref.read(aiMessagesProvider.notifier).clear();
+                  ref.read(watchBleLogsProvider.notifier).clear();
+                  ref.read(reminderProvider.notifier).fetchReminders();
                   if (mounted) {
                     TopToast.show(
                       context,
-                      title: 'Data Cleaned!',
-                      message: 'All local health metrics, steps, & AI chat history wiped successfully.',
+                      title: 'All Data Wiped!',
+                      message: cloudWiped
+                          ? 'Cloud database & local device storage wiped completely.'
+                          : 'Local storage wiped (cloud wipe skipped while offline).',
                       type: TopToastType.success,
                     );
                   }
@@ -387,7 +400,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   if (mounted) setState(() => _isCleaningData = false);
                 }
               },
-              child: const Text('Yes, Clean All Data', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+              child: const Text('Yes, Wipe Cloud & Local Data', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
             ),
           ),
         ],

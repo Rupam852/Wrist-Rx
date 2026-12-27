@@ -99,13 +99,35 @@ router.get('/:uid/history', authMiddleware, async (req, res) => {
   }
 });
 
-// DELETE /api/health/:uid/clean — Clean all user health data & AI chat history from database
+// DELETE /api/health/:uid/clean — Clean all user cloud data (health, AI chat, reminders, SOS alerts, watch info)
 router.delete('/:uid/clean', authMiddleware, async (req, res) => {
   try {
+    if (req.params.uid !== req.user.uid) {
+      return res.status(403).json({ success: false, message: 'Forbidden' });
+    }
+    const uid = req.user.uid;
     const AiConversation = require('../models/AiConversation');
-    await HealthData.deleteMany({ userId: req.params.uid });
-    await AiConversation.deleteMany({ userId: req.params.uid });
-    res.json({ success: true, message: 'All user health data and AI chat history wiped successfully' });
+    const Reminder = require('../models/Reminder');
+    const SosAlert = require('../models/SosAlert');
+    const User = require('../models/User');
+
+    await Promise.all([
+      HealthData.deleteMany({ userId: uid }),
+      AiConversation.deleteMany({ userId: uid }),
+      Reminder.deleteMany({ userId: uid }),
+      SosAlert.deleteMany({ userId: uid }),
+      User.findByIdAndUpdate(uid, {
+        $set: {
+          'settings.emergencyContacts': [],
+          watchInfo: { isConnected: false },
+        },
+      }),
+    ]);
+
+    res.json({
+      success: true,
+      message: 'All cloud health data, AI chat, reminders, SOS alerts, and watch info wiped successfully',
+    });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
