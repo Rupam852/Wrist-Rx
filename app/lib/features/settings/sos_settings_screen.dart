@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/health_rules.dart';
 import '../../core/services/top_toast_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/services/haptic_service.dart';
@@ -218,6 +220,15 @@ class _SosSettingsScreenState extends ConsumerState<SosSettingsScreen> {
                   );
                   return;
                 }
+                if (!HealthRules.isValidPhone(phone)) {
+                  TopToast.show(
+                    context,
+                    title: 'Invalid Mobile Number',
+                    message: 'Enter a valid 10–15 digit phone number with country code (e.g. +919876543210).',
+                    type: TopToastType.error,
+                  );
+                  return;
+                }
 
                 final user = ref.read(userModelProvider);
                 if (user == null) return;
@@ -302,9 +313,9 @@ class _SosSettingsScreenState extends ConsumerState<SosSettingsScreen> {
                       const SizedBox(height: 2),
                       Text(
                         contacts.isNotEmpty
-                            ? '${contacts.length} Emergency contact(s) configured. Automatic alerts will send from your phone SIM card.'
+                            ? '${contacts.length} Emergency contact(s) configured. Dispatch mode: ${currentMethod == 'whatsapp' ? 'WhatsApp Direct' : 'Default Messages App (Pre-filled Group SMS)'}.'
                             : 'Please add at least 1 emergency contact number below to enable SOS alerts.',
-                        style: const TextStyle(color: Colors.white70, fontSize: 12),
+                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
                       ),
                     ],
                   ),
@@ -475,7 +486,25 @@ class _SosSettingsScreenState extends ConsumerState<SosSettingsScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 32),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppColors.sosRed),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: () async {
+                      final uri = Uri(scheme: 'tel', path: '112');
+                      await launchUrl(uri);
+                    },
+                    icon: const Icon(Icons.call_rounded, color: AppColors.sosRed, size: 18),
+                    label: const Text('Test National Helpline Dialer (112)',
+                        style: TextStyle(color: AppColors.sosRed, fontWeight: FontWeight.w600)),
+                  ),
+                ),
+                const SizedBox(height: 32),
         ],
       ),
     );

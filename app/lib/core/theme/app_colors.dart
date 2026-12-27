@@ -1,5 +1,23 @@
 import 'package:flutter/material.dart';
 
+/// Semantic spacing scale (4pt grid) aligned with Material 3 & Figma tokens.
+class AppSpacing {
+  static const double xs = 4;
+  static const double sm = 8;
+  static const double md = 12;
+  static const double lg = 16;
+  static const double xl = 24;
+  static const double xxl = 32;
+}
+
+/// Semantic corner radius scale aligned with Material 3 & Figma tokens.
+class AppRadius {
+  static const double sm = 10;
+  static const double md = 14;
+  static const double lg = 20;
+  static const double xl = 24;
+}
+
 class AppColors {
   // Primary — Health Green
   static const Color primary = Color(0xFF00C896);
@@ -10,19 +28,30 @@ class AppColors {
   static const Color secondary = Color(0xFF4C6358);
   static const Color secondaryContainer = Color(0xFF1E3028);
 
-  // SOS / Error
+  // Semantic Status
   static const Color error = Color(0xFFFF4757);
   static const Color errorContainer = Color(0xFF4A0010);
   static const Color sosRed = Color(0xFFFF4757);
+  static const Color success = Color(0xFF2ED573);
+  static const Color warning = Color(0xFFFFA502);
+  static const Color info = Color(0xFF6B9FFF);
 
-  // Backgrounds
+  // Surfaces & Backgrounds (Material 3 Dark Layering)
   static const Color backgroundDark = Color(0xFF0A0F0D);
   static const Color surfaceDark = Color(0xFF111916);
   static const Color cardDark = Color(0xFF1A2420);
   static const Color cardDark2 = Color(0xFF162020);
+  static const Color surfaceElevated = Color(0xFF202D28);
 
-  // Text
+  // Borders & Dividers
+  static const Color borderSubtle = Color(0x14FFFFFF); // 8% white
+  static const Color borderStrong = Color(0x29FFFFFF); // 16% white
+
+  // Typography
+  static const Color textPrimary = Color(0xFFFFFFFF);
   static const Color onSurfaceDark = Color(0xFFB0C4BC);
+  static const Color textSecondary = Color(0xFFB0C4BC);
+  static const Color textMuted = Color(0xFF7A8F87);
   static const Color onPrimary = Colors.white;
 
   // Metric card colors

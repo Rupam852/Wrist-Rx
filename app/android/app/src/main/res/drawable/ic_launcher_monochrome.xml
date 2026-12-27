@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Single-color monochrome vector with transparent ECG pulse cutout for Android 13+ Material You -->
+    <path
+        android:fillColor="#000000"
+        android:fillType="evenOdd"
+        android:pathData="M54,79.5 C54,79.5 29,63.5 29,45.5 C29,37.8 35.1,32 42.3,32 C46.8,32 51.0,34.4 54,38.2 C57.0,34.4 61.2,32 65.7,32 C72.9,32 79,37.8 79,45.5 C79,63.5 54,79.5 54,79.5 Z M28,52.2 L36.8,52.2 L42.2,40.4 C42.8,39.1 44.7,39.2 45.2,40.6 L49.3,57.4 L54.4,37.6 C54.8,36.1 57.0,36.1 57.4,37.6 L62.0,55.2 L65.5,52.2 L80,52.2 L80,55.8 L67.2,55.8 L62.6,60.1 C61.7,60.9 60.2,60.5 59.9,59.3 L55.9,44.4 L50.8,64.2 C50.4,65.7 48.2,65.7 47.8,64.2 L43.2,46.0 L39.2,54.8 C38.9,55.4 38.3,55.8 37.6,55.8 L28,55.8 Z" />
+</vector>

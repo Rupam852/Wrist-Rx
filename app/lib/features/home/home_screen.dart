@@ -14,6 +14,8 @@ import '../../core/services/top_toast_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/services/haptic_service.dart';
 import '../../core/constants/api_constants.dart';
+import '../../core/utils/health_rules.dart';
+import '../../shared/widgets/app_ui_components.dart';
 import '../watch/watch_connect_sheet.dart';
 import '../watch/watch_details_sheet.dart';
 import '../watch/watch_provider.dart';
@@ -240,67 +242,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
                 const SizedBox(height: 12),
 
               // Dashboard Section Divider Line
-              Padding(
-                padding: const EdgeInsets.only(top: 4, bottom: 12),
-                child: Row(
-                  children: [
-                    const Text(
-                      'HEALTH METRICS',
-                      style: TextStyle(
-                        color: Colors.white54,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.2,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Container(
-                        height: 1,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              Colors.white.withOpacity(0.15),
-                              Colors.transparent,
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (isConnected) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Colors.green.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Colors.greenAccent.withOpacity(0.3)),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.sensors_rounded, color: Colors.greenAccent, size: 12),
-                            SizedBox(width: 4),
-                            Text(
-                              'Live Sync',
-                              style: TextStyle(color: Colors.greenAccent, fontSize: 10, fontWeight: FontWeight.w700),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+              AppSectionHeader(
+                title: 'Health Metrics',
+                trailing: isConnected
+                    ? const AppStatusBadge(
+                        label: 'LIVE SYNC',
+                        color: AppColors.success,
+                        icon: Icons.sensors_rounded,
+                      )
+                    : null,
               ),
 
-              // Metric Cards Grid (5 Health Cards with hardware capability checks)
+              // Metric Cards Grid (4 Core Vitals with real-life clinical status badges)
               GridView.count(
-
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 crossAxisCount: 2,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
+                crossAxisSpacing: AppSpacing.md,
+                mainAxisSpacing: AppSpacing.md,
                 childAspectRatio: 0.9,
                 children: [
                   // 1. Heart Rate
@@ -311,10 +270,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
                     value: (isConnected && !isHrSupported)
                         ? 'N/A'
                         : (hasHr ? health.heartRate.round().toString() : '--'),
-                    unit: (isConnected && !isHrSupported) ? 'Not supported on watch' : 'BPM',
+                    unit: (isConnected && !isHrSupported) ? 'Not supported' : 'BPM',
                     isPulsing: isConnected && hasHr && isHrSupported,
                     pulseController: _pulseController,
                     smallValue: isConnected && !isHrSupported,
+                    status: (isConnected && !isHrSupported)
+                        ? const MetricAssessment(label: 'N/A', color: AppColors.textMuted)
+                        : HealthRules.heartRateStatus(health.heartRate),
                   ),
                   // 2. Blood Pressure
                   _MetricCard(
@@ -324,10 +286,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
                     value: (isConnected && !isBpSupported)
                         ? 'N/A'
                         : (hasBp ? '${health.systolic.round()}/${health.diastolic.round()}' : '--/--'),
-                    unit: (isConnected && !isBpSupported) ? 'Not supported on watch' : 'mmHg',
+                    unit: (isConnected && !isBpSupported) ? 'Not supported' : 'mmHg',
                     isPulsing: isConnected && hasBp && isBpSupported,
                     pulseController: _pulseController,
                     smallValue: isConnected && !isBpSupported,
+                    status: (isConnected && !isBpSupported)
+                        ? const MetricAssessment(label: 'N/A', color: AppColors.textMuted)
+                        : HealthRules.bloodPressureStatus(health.systolic, health.diastolic),
                   ),
                   // 3. Steps Pedometer
                   _MetricCard(
@@ -337,37 +302,92 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
                     value: (isConnected && !isStepsSupported)
                         ? 'N/A'
                         : _formatSteps(health.steps),
-                    unit: (isConnected && !isStepsSupported) ? 'Not supported on watch' : 'steps',
+                    unit: (isConnected && !isStepsSupported) ? 'Not supported' : 'steps / 10k goal',
                     isPulsing: isConnected && isStepsSupported,
                     pulseController: _pulseController,
                     smallValue: isConnected && !isStepsSupported,
+                    status: (isConnected && !isStepsSupported)
+                        ? const MetricAssessment(label: 'N/A', color: AppColors.textMuted)
+                        : HealthRules.stepsStatus(health.steps),
                   ),
-                  // 4. GPS Location (Tap to view/share fresh map link)
-                  GestureDetector(
-                    onTap: () async {
-                      // Instantly refresh GPS coordinates right now on card tap
-                      await _refreshGpsLocation();
-                      if (context.mounted) {
-                        final currentHealth = ref.read(healthProvider);
-                        if (currentHealth.lat != null && currentHealth.lng != null) {
-                          showLocationShareDialog(context, currentHealth.lat!, currentHealth.lng!);
-                        }
-                      }
-                    },
-                    child: _MetricCard(
-                      gradient: AppColors.gpsGradient,
-                      icon: Icons.location_on_rounded,
-                      title: 'GPS Location (Tap)',
-                      value: hasGps ? health.lat!.toStringAsFixed(3) : '--',
-                      unit: hasGps ? 'Tap to share' : 'lat/lng',
-                      isPulsing: isConnected && hasGps,
-                      pulseController: _pulseController,
-                      smallValue: true,
-                    ),
+                  // 4. Blood Oxygen (SpO2)
+                  _MetricCard(
+                    gradient: AppColors.spo2Gradient,
+                    icon: Icons.air_rounded,
+                    title: 'Blood Oxygen',
+                    value: (isConnected && !isSpo2Supported)
+                        ? 'N/A'
+                        : (hasSpo2 ? '${health.spo2}%' : '--%'),
+                    unit: (isConnected && !isSpo2Supported) ? 'Not supported' : 'SpO2',
+                    isPulsing: isConnected && hasSpo2 && isSpo2Supported,
+                    pulseController: _pulseController,
+                    smallValue: isConnected && !isSpo2Supported,
+                    status: (isConnected && !isSpo2Supported)
+                        ? const MetricAssessment(label: 'N/A', color: AppColors.textMuted)
+                        : HealthRules.spo2Status(health.spo2),
                   ),
                 ],
-
               ).animate().fadeIn(delay: 200.ms),
+
+              const SizedBox(height: AppSpacing.md),
+
+              // 5. GPS Location Card (Full-width interactive share card)
+              AppCard(
+                onTap: () async {
+                  await _refreshGpsLocation();
+                  if (context.mounted) {
+                    final currentHealth = ref.read(healthProvider);
+                    if (currentHealth.lat != null && currentHealth.lng != null) {
+                      showLocationShareDialog(context, currentHealth.lat!, currentHealth.lng!);
+                    } else {
+                      TopToast.show(
+                        context,
+                        title: 'GPS Unavailable',
+                        message: 'Enable location permission to view or share coordinates.',
+                        type: TopToastType.warning,
+                      );
+                    }
+                  }
+                },
+                borderColor: AppColors.gpsColor.withOpacity(0.3),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 14),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        gradient: AppColors.gpsGradient,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(Icons.location_on_rounded, color: Colors.white, size: 22),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'GPS Location',
+                            style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700, fontSize: 15),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            hasGps
+                                ? '${health.lat!.toStringAsFixed(4)}, ${health.lng!.toStringAsFixed(4)} • Tap to share'
+                                : 'Acquiring GPS coordinates…',
+                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                    AppStatusBadge(
+                      label: hasGps ? 'SHARE' : 'WAIT',
+                      color: hasGps ? AppColors.gpsColor : AppColors.textMuted,
+                    ),
+                  ],
+                ),
+              ).animate().fadeIn(delay: 220.ms),
 
               const SizedBox(height: 20),
 
@@ -633,51 +653,6 @@ class _ConnectWatchBanner extends ConsumerWidget {
   }
 }
 
-class _ConnectedWatchBanner extends StatelessWidget {
-  final VoidCallback onDisconnect;
-  const _ConnectedWatchBanner({required this.onDisconnect});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.cardDark,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primary.withOpacity(0.4), width: 1.5),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44, height: 44,
-            decoration: BoxDecoration(color: AppColors.primary.withOpacity(0.2), borderRadius: BorderRadius.circular(12)),
-            child: const Icon(Icons.watch_rounded, color: AppColors.primary, size: 24),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Smartwatch Active', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15)),
-                Text('Receiving real-time health data', style: TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.w500)),
-              ],
-            ),
-          ),
-          OutlinedButton.icon(
-            onPressed: onDisconnect,
-            icon: const Icon(Icons.link_off_rounded, size: 16, color: Colors.orange),
-            label: const Text('Disconnect', style: TextStyle(color: Colors.orange, fontSize: 12)),
-            style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: Colors.orange),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _MetricCard extends StatelessWidget {
   final LinearGradient gradient;
   final IconData icon;
@@ -687,21 +662,24 @@ class _MetricCard extends StatelessWidget {
   final bool isPulsing;
   final AnimationController pulseController;
   final bool smallValue;
+  final MetricAssessment status;
 
   const _MetricCard({
     required this.gradient, required this.icon, required this.title,
     required this.value, required this.unit, required this.isPulsing,
-    required this.pulseController, this.smallValue = false,
+    required this.pulseController, required this.status, this.smallValue = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: AppColors.cardDark,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.07)),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(
+          color: status.isAbnormal ? status.color.withOpacity(0.4) : AppColors.borderSubtle,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -730,31 +708,23 @@ class _MetricCard extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              if (isPulsing)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Colors.green.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: const Text('LIVE', style: TextStyle(color: Colors.green, fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
-                ),
+              AppStatusBadge(label: status.label, color: status.color),
             ],
           ),
           const Spacer(),
           Text(
             value,
             style: TextStyle(
-              color: Colors.white,
+              color: AppColors.textPrimary,
               fontSize: smallValue ? 22 : 28,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.5,
             ),
           ),
           const SizedBox(height: 2),
-          Text(unit, style: TextStyle(color: AppColors.onSurfaceDark, fontSize: 12)),
+          Text(unit, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
           const SizedBox(height: 4),
-          Text(title, style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 11, fontWeight: FontWeight.w500)),
+          Text(title, style: const TextStyle(color: AppColors.textMuted, fontSize: 11, fontWeight: FontWeight.w500)),
         ],
       ),
     );
@@ -815,7 +785,7 @@ class _MedicineReminderButton extends ConsumerWidget {
                   const SizedBox(height: 2),
                   Text(
                     count > 0
-                        ? '$count active reminder${count > 1 ? 's' : ''} set'
+                        ? '$count active • Next: ${reminderState.reminders.first.name} (${HealthRules.nextReminderCountdown(reminderState.reminders.first.timeHour, reminderState.reminders.first.timeMinute)})'
                         : 'Set daily medicine reminders & watch alerts',
                     style: TextStyle(
                       color: count > 0 ? AppColors.primary : AppColors.onSurfaceDark,
@@ -1061,51 +1031,59 @@ class _SosButton extends ConsumerWidget {
         builder: (dlgCtx) => AlertDialog(
           backgroundColor: AppColors.cardDark,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Row(children: [
-            Icon(Icons.check_circle_rounded, color: Colors.green, size: 28),
-            SizedBox(width: 10),
-            Text('SOS Alert Dispatched!', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+          title: Row(children: [
+            Icon(
+              contacts.isEmpty ? Icons.warning_amber_rounded : Icons.check_circle_rounded,
+              color: contacts.isEmpty ? AppColors.warning : AppColors.success,
+              size: 28,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                contacts.isEmpty ? 'No Emergency Contacts' : 'SOS Alert Dispatched!',
+                style: const TextStyle(color: AppColors.textPrimary, fontSize: 18, fontWeight: FontWeight.w700),
+              ),
+            ),
           ]),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                autoSmsCount > 0
-                    ? '🚨 Automatic Emergency SMS sent to $autoSmsCount contact(s) directly from your SIM card!'
-                    : '🚨 Emergency alert logged & broadcasted to $contactNames.',
-                style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.4),
+                contacts.isEmpty
+                    ? 'No emergency contacts are configured. Add contacts in Settings → SOS, or call 112 immediately.'
+                    : (autoSmsCount > 0
+                        ? '🚨 Automatic Emergency SMS sent to $autoSmsCount contact(s) directly from your SIM card!'
+                        : '🚨 Emergency alert logged & broadcasted to $contactNames.'),
+                style: const TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.4),
               ),
               const SizedBox(height: 12),
 
               if (lat != null && lng != null)
                 Material(
                   color: Colors.transparent,
-                  child: GestureDetector(
+                  child: InkWell(
                     onTap: () => showLocationShareDialog(context, lat!, lng!),
-                    child: InkWell(
-                      onTap: () => showLocationShareDialog(context, lat!, lng!),
-                      borderRadius: BorderRadius.circular(10),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withOpacity(0.18),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: AppColors.primary.withOpacity(0.4), width: 1.5),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.location_on_rounded, color: AppColors.primary, size: 18),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Location: ${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)}',
-                              style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700, fontSize: 13),
-                            ),
-                            const SizedBox(width: 8),
-                            const Icon(Icons.share_rounded, color: AppColors.primary, size: 16),
-                          ],
-                        ),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withOpacity(0.18),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.primary.withOpacity(0.4), width: 1.5),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.location_on_rounded, color: AppColors.primary, size: 18),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Location: ${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)}',
+                            style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700, fontSize: 13),
+                          ),
+                          const SizedBox(width: 8),
+                          const Icon(Icons.share_rounded, color: AppColors.primary, size: 16),
+                        ],
                       ),
                     ),
                   ),
@@ -1126,6 +1104,15 @@ class _SosButton extends ConsumerWidget {
             ],
           ),
           actions: [
+            if (contacts.isEmpty)
+              TextButton.icon(
+                onPressed: () {
+                  Navigator.of(dlgCtx).pop();
+                  launchUrl(Uri(scheme: 'tel', path: '112'));
+                },
+                icon: const Icon(Icons.call_rounded, color: AppColors.sosRed, size: 18),
+                label: const Text('Call 112', style: TextStyle(color: AppColors.sosRed, fontWeight: FontWeight.w700)),
+              ),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
               onPressed: () => Navigator.of(dlgCtx).pop(),

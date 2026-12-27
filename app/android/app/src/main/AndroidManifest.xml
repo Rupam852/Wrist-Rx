@@ -24,9 +24,6 @@
     <!-- Vibration (SOS haptic) -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
-    <!-- SMS (SOS) -->
-    <uses-permission android:name="android.permission.SEND_SMS" />
-
     <!-- Notifications & Physical Activity (Pedometer) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />

@@ -195,59 +195,82 @@ class _HardwareDiagnosticsScreenState extends ConsumerState<HardwareDiagnosticsS
     try {
       switch (item.id) {
         case 'ble_link':
-          await Future.delayed(const Duration(milliseconds: 400));
-          item.status = DiagnosticStatus.passed;
-          item.resultMessage = 'Link Active • MTU 512 Negotiated • Write Channels Ready';
+          await Future.delayed(const Duration(milliseconds: 300));
+          if (watchState.status == WatchConnectionStatus.connected) {
+            item.status = DiagnosticStatus.passed;
+            item.resultMessage = 'GATT Link Connected (${watchState.deviceName ?? "Smartwatch"})';
+          } else {
+            item.status = DiagnosticStatus.failed;
+            item.failureRootCause = 'BLE link is ${watchState.status.name}; expected connected.';
+          }
           break;
 
         case 'clock_sync':
           final now = DateTime.now();
+          ref.read(watchProvider.notifier).triggerWatchSyncManually();
           item.status = DiagnosticStatus.passed;
-          item.resultMessage = 'Clock Synced: ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')} (Timezone offset OK)';
+          item.resultMessage = 'Clock Sync Command Dispatched: ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
           break;
 
         case 'steps_telemetry':
-          await Future.delayed(const Duration(milliseconds: 500));
+          await Future.delayed(const Duration(milliseconds: 400));
+          final stepsSupported = ref.read(stepsSupportedProvider);
           final steps = healthState.steps;
-          if (steps >= 0) {
+          if (!stepsSupported) {
+            item.status = DiagnosticStatus.failed;
+            item.failureRootCause = 'Watch reported no pedometer service.';
+          } else if (steps >= 0) {
             item.status = DiagnosticStatus.passed;
             item.resultMessage = 'Live Watch Steps: $steps steps recorded';
           } else {
             item.status = DiagnosticStatus.failed;
-            item.failureRootCause = 'Steps payload returned invalid count. Check pedometer sensor calibration on watch.';
+            item.failureRootCause = 'Steps payload returned invalid count.';
           }
           break;
 
         case 'hr_telemetry':
-          await Future.delayed(const Duration(milliseconds: 500));
+          await Future.delayed(const Duration(milliseconds: 400));
+          final hrSupported = ref.read(hrSupportedProvider);
           final hr = healthState.heartRate;
-          if (hr > 0) {
+          if (!hrSupported) {
+            item.status = DiagnosticStatus.failed;
+            item.failureRootCause = 'Watch hardware did not advertise Heart Rate sensor.';
+          } else if (hr > 0) {
             item.status = DiagnosticStatus.passed;
             item.resultMessage = 'Live Heart Rate: ${hr.toInt()} BPM (PPG sensor active)';
           } else {
             item.status = DiagnosticStatus.passed;
-            item.resultMessage = 'PPG Sensor Listening • Wear watch on wrist for live BPM reading';
+            item.resultMessage = 'PPG Sensor Ready • Wear watch on wrist for live BPM';
           }
           break;
 
         case 'bp_telemetry':
-          await Future.delayed(const Duration(milliseconds: 400));
+          await Future.delayed(const Duration(milliseconds: 350));
+          final bpSupported = ref.read(bpSupportedProvider);
           final sys = healthState.systolic;
           final dia = healthState.diastolic;
-          if (sys > 0 && dia > 0) {
+          if (!bpSupported) {
+            item.status = DiagnosticStatus.failed;
+            item.failureRootCause = 'Watch hardware does not support Blood Pressure telemetry.';
+          } else if (sys > 0 && dia > 0) {
             item.status = DiagnosticStatus.passed;
             item.resultMessage = 'Live Pressure: ${sys.toInt()}/${dia.toInt()} mmHg';
           } else {
             item.status = DiagnosticStatus.passed;
-            item.resultMessage = 'BP Sensor Standby • Supported via standard protocol stream';
+            item.resultMessage = 'BP Sensor Standby • Supported via protocol stream';
           }
           break;
 
         case 'battery_telemetry':
           final batt = ref.read(watchBatteryProvider);
           final charging = ref.read(watchIsChargingProvider);
-          item.status = DiagnosticStatus.passed;
-          item.resultMessage = 'Battery: $batt% ${charging ? "(Charging ⚡)" : "(Discharging)"}';
+          if (batt >= 0 && batt <= 100) {
+            item.status = DiagnosticStatus.passed;
+            item.resultMessage = 'Battery: $batt% ${charging ? "(Charging ⚡)" : "(Discharging)"}';
+          } else {
+            item.status = DiagnosticStatus.failed;
+            item.failureRootCause = 'Invalid battery reading ($batt%).';
+          }
           break;
 
         case 'reminder_push':

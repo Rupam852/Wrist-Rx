@@ -6,6 +6,7 @@ import '../../core/services/storage_service.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/services/websocket_service.dart';
 import '../../core/services/pedometer_service.dart';
+import '../../core/utils/health_rules.dart';
 import '../../shared/models/models.dart';
 import '../auth/auth_provider.dart';
 
@@ -98,21 +99,20 @@ class HealthNotifier extends StateNotifier<HealthReading> {
     final lat = payload['coordinates']?['lat'] ?? payload['lat'] ?? data['coordinates']?['lat'] ?? data['lat'];
     final lng = payload['coordinates']?['lng'] ?? payload['lng'] ?? data['coordinates']?['lng'] ?? data['lng'];
 
-    final double validHr = (hr != null && (hr as num) > 0) ? hr.toDouble() : state.heartRate;
-    final double validSys = (sys != null && (sys as num) > 0) ? sys.toDouble() : state.systolic;
-    final double validDia = (dia != null && (dia as num) > 0) ? dia.toDouble() : state.diastolic;
-    
+    final double validHr = (hr is num && HealthRules.isValidHeartRate(hr))
+        ? hr.toDouble()
+        : state.heartRate;
+    final bool validBpPair = sys is num && dia is num && HealthRules.isValidBloodPressure(sys, dia);
+    final double validSys = validBpPair ? sys.toDouble() : state.systolic;
+    final double validDia = validBpPair ? dia.toDouble() : state.diastolic;
+
     int validSteps = state.steps;
-    if (st != null) {
-      final int rawSteps = (st as num).toInt();
-      if (rawSteps >= 0) {
-        validSteps = rawSteps;
-      }
+    if (st is num && HealthRules.isValidSteps(st)) {
+      validSteps = st.toInt();
     }
 
-
     final sp = payload['spo2'] ?? payload['spO2'] ?? payload['oxygen'] ?? data['spo2'] ?? data['spO2'] ?? data['oxygen'];
-    final int validSpo2 = (sp != null && (sp as num) > 0) ? (sp as num).toInt() : state.spo2;
+    final int validSpo2 = (sp is num && HealthRules.isValidSpo2(sp)) ? sp.toInt() : state.spo2;
 
     final double? validLat = (lat != null) ? (lat as num).toDouble() : state.lat;
     final double? validLng = (lng != null) ? (lng as num).toDouble() : state.lng;

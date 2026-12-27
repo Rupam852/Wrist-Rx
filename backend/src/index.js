@@ -16,6 +16,7 @@ const aiRoutes = require('./routes/ai');
 const sosRoutes = require('./routes/sos');
 const reminderRoutes = require('./routes/reminders');
 const { startMidnightReset } = require('./jobs/midnightReset');
+const { startKeepAlive } = require('./jobs/keepAlive');
 
 const app = express();
 const server = http.createServer(app);
@@ -36,8 +37,18 @@ app.get('/', (req, res) => {
   });
 });
 
+app.head('/health', (req, res) => {
+  res.status(200).end();
+});
+
 app.get('/health', (req, res) => {
-  res.json({ status: 'healthy', uptime: process.uptime() });
+  const mongoose = require('mongoose');
+  res.json({
+    status: 'healthy',
+    uptime: process.uptime(),
+    dbConnected: mongoose.connection.readyState === 1,
+    timestamp: new Date().toISOString(),
+  });
 });
 
 // ─── API Routes ───────────────────────────────────────────────
@@ -76,6 +87,7 @@ async function startServer() {
       console.log(`📡 WebSocket server ready`);
       console.log(`🌿 Environment: ${process.env.NODE_ENV || 'development'}\n`);
       startMidnightReset();
+      startKeepAlive();
     });
   } catch (error) {
     console.error('❌ Failed to start server:', error);

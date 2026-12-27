@@ -76,7 +76,7 @@ class ReminderNotifier extends StateNotifier<ReminderState> {
 
   void _checkAndFire() {
     final watchConnected = ref.read(watchConnectedProvider);
-    if (!watchConnected) return;
+    if (!watchConnected || !state.watchAlertEnabled) return;
 
     final now    = DateTime.now();
     final minute = now.hour * 60 + now.minute;
@@ -111,7 +111,8 @@ class ReminderNotifier extends StateNotifier<ReminderState> {
       final result = await _api.get(ApiConstants.remindersGet);
       final items = (result['reminders'] as List? ?? [])
           .map((e) => MedicineReminder.fromJson(e as Map<String, dynamic>))
-          .toList();
+          .toList()
+        ..sort((a, b) => (a.timeHour * 60 + a.timeMinute).compareTo(b.timeHour * 60 + b.timeMinute));
       state = state.copyWith(
         reminders:         items,
         watchAlertEnabled: result['watchAlertEnabled'] as bool? ?? true,
@@ -140,17 +141,19 @@ class ReminderNotifier extends StateNotifier<ReminderState> {
   // ── Local mutations (applied to state immediately, saved on "Save Changes") ──
 
   void addReminder(MedicineReminder reminder) {
-    state = state.copyWith(reminders: [...state.reminders, reminder]);
+    final updated = [...state.reminders, reminder]
+      ..sort((a, b) => (a.timeHour * 60 + a.timeMinute).compareTo(b.timeHour * 60 + b.timeMinute));
+    state = state.copyWith(reminders: updated);
     saveChanges();
     _checkAndFire();
   }
 
   void updateReminder(MedicineReminder updatedReminder) {
-    state = state.copyWith(
-      reminders: state.reminders
-          .map((r) => r.reminderId == updatedReminder.reminderId ? updatedReminder : r)
-          .toList(),
-    );
+    final updated = state.reminders
+        .map((r) => r.reminderId == updatedReminder.reminderId ? updatedReminder : r)
+        .toList()
+      ..sort((a, b) => (a.timeHour * 60 + a.timeMinute).compareTo(b.timeHour * 60 + b.timeMinute));
+    state = state.copyWith(reminders: updated);
     saveChanges();
     _checkAndFire();
   }

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Wrist Rx Health Green Heart centered inside 66dp adaptive safe zone -->
+    <path
+        android:fillColor="#00C896"
+        android:pathData="M54,79.5 C54,79.5 29,63.5 29,45.5 C29,37.8 35.1,32 42.3,32 C46.8,32 51.0,34.4 54,38.2 C57.0,34.4 61.2,32 65.7,32 C72.9,32 79,37.8 79,45.5 C79,63.5 54,79.5 54,79.5 Z" />
+    <!-- ECG Pulse Wave -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M24,54 L38,54 L43,43 L49,65 L56,39 L62,61 L67,54 L84,54" />
+</vector>

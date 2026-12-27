@@ -90,7 +90,7 @@ class UserSettings {
     this.notifications = true, this.sound = false, this.haptic = false,
     this.syncCloud = false,
     this.aiProvider = 'gemini', this.aiModel = 'gemini-2.0-flash',
-    this.sosMethod = 'auto_sms',
+    this.sosMethod = 'manual_sms',
     this.emergencyContacts = const [],
   });
 
@@ -101,7 +101,7 @@ class UserSettings {
     syncCloud: json['syncCloud'] ?? false,
     aiProvider: json['aiProvider'] ?? 'gemini',
     aiModel: json['aiModel'] ?? 'gemini-2.0-flash',
-    sosMethod: json['sosMethod'] ?? 'auto_sms',
+    sosMethod: json['sosMethod'] ?? 'manual_sms',
     emergencyContacts: (json['emergencyContacts'] as List? ?? [])
         .map((e) => EmergencyContact.fromJson(e)).toList(),
   );
