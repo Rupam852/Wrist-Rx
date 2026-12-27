@@ -10,6 +10,7 @@ import '../../features/profile/profile_settings_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/settings/sos_settings_screen.dart';
 import '../../features/settings/about_screen.dart';
+import '../../features/settings/watch_log_report_screen.dart';
 import '../../features/reminders/medicine_reminder_screen.dart';
 import '../../shared/widgets/main_shell.dart';
 
@@ -29,6 +30,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/settings',   builder: (_, __) => const SettingsScreen()),
       GoRoute(path: '/sos-settings', builder: (_, __) => const SosSettingsScreen()),
       GoRoute(path: '/about',      builder: (_, __) => const AboutScreen()),
+      GoRoute(path: '/watch-logs', builder: (_, __) => const WatchLogReportScreen()),
       GoRoute(path: '/reminders',  builder: (_, __) => const MedicineReminderScreen()),
 
       ShellRoute(

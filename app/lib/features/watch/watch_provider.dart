@@ -9,6 +9,7 @@ import '../home/health_provider.dart';
 import '../auth/auth_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'watch_protocol_registry.dart';
+import 'watch_log_provider.dart';
 
 
 
@@ -95,6 +96,10 @@ class WatchNotifier extends StateNotifier<WatchState> {
 
   Future<void> connectViaBluetooth(BluetoothDevice device) async {
     state = state.copyWith(status: WatchConnectionStatus.connecting, deviceName: device.platformName);
+    ref.read(watchBleLogsProvider.notifier).log(
+          type: WatchLogType.info,
+          message: 'Connecting to ${device.platformName.isNotEmpty ? device.platformName : device.remoteId.str}',
+        );
     try {
       await device.connect(timeout: const Duration(seconds: 10));
       _isManualDisconnect = false;
@@ -168,6 +173,10 @@ class WatchNotifier extends StateNotifier<WatchState> {
       // Start foreground service to keep BLE connection alive in background/when app closed
       WatchForegroundService().start(watchName: device.platformName).catchError((_) => null);
     } catch (e) {
+      ref.read(watchBleLogsProvider.notifier).log(
+            type: WatchLogType.error,
+            message: 'Connection failed: $e',
+          );
       state = state.copyWith(status: WatchConnectionStatus.disconnected, error: e.toString());
     }
   }
@@ -182,6 +191,11 @@ class WatchNotifier extends StateNotifier<WatchState> {
 
     for (final service in services) {
       final sUuid = service.uuid.toString().toLowerCase();
+      ref.read(watchBleLogsProvider.notifier).log(
+            type: WatchLogType.gatt,
+            uuid: sUuid,
+            message: 'Discovered service (${service.characteristics.length} chars)',
+          );
 
       // DIS (Device Information Service 0x180A)
       if (sUuid.contains('180a')) {
@@ -386,6 +400,12 @@ class WatchNotifier extends StateNotifier<WatchState> {
   // ─────────────────────────────────────────────────────────────────
 
   Future<void> _sendBleCommand(BluetoothCharacteristic char, List<int> bytes) async {
+    ref.read(watchBleLogsProvider.notifier).log(
+          type: WatchLogType.tx,
+          uuid: char.uuid.toString(),
+          bytes: bytes,
+          message: 'TX probe',
+        );
     try {
       // 1. Try 'write without response' first for zero-latency radio TX queue delivery
       if (char.properties.writeWithoutResponse) {
@@ -513,6 +533,13 @@ class WatchNotifier extends StateNotifier<WatchState> {
 
   void _parseBleBytes(List<int> bytes, [String? uuid]) {
     if (bytes.isEmpty) return;
+
+    ref.read(watchBleLogsProvider.notifier).log(
+          type: WatchLogType.rx,
+          uuid: uuid,
+          bytes: bytes,
+          message: 'RX packet (${bytes.length}B)',
+        );
 
     // 1. JSON String Packet Parser (highest priority)
     try {

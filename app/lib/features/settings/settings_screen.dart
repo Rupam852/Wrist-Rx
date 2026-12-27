@@ -604,6 +604,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               onTap: () => HardwareDiagnosticsScreen.show(context),
             ),
           ),
+          const SizedBox(height: 12),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.cardDark,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.info.withValues(alpha: 0.3)),
+            ),
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              leading: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.info.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.article_rounded, color: AppColors.info, size: 24),
+              ),
+              title: const Text('Watch Log Report',
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
+              subtitle: const Text(
+                'View raw watch BLE packets & email or share logs with developer',
+                style: TextStyle(color: Colors.white60, fontSize: 12),
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white54),
+              onTap: () => context.push('/watch-logs'),
+            ),
+          ),
           const SizedBox(height: 24),
 
           // ── SOS Emergency Settings ─────────────────────
