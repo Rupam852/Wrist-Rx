@@ -45,19 +45,37 @@
 
 // Smooth Scroll to Section without updating URL address bar
 function scrollToSection(sectionId) {
-  const element = document.getElementById(sectionId);
-  if (element) {
-    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (history.pushState) {
-      history.pushState(null, null, window.location.pathname);
+  if (!sectionId) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    const element = document.getElementById(sectionId);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
+  if (window.location.hash && history.replaceState) {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+}
+
+document.addEventListener('click', (e) => {
+  const link = e.target.closest('a[href^="#"]');
+  if (!link) return;
+  const href = link.getAttribute('href');
+  if (!href || !href.startsWith('#')) return;
+  e.preventDefault();
+  scrollToSection(href.slice(1));
+});
+
+if (window.location.hash && history.replaceState) {
+  history.replaceState(null, '', window.location.pathname + window.location.search);
 }
 
 // ── Hamburger Mobile Menu ─────────────────────────────────────────
 function toggleMobileMenu() {
   const menu = document.getElementById('mobile-menu');
   const btn = document.getElementById('hamburger-btn');
+  const backdrop = document.getElementById('mobile-backdrop');
   if (!menu) return;
 
   const isOpen = menu.classList.contains('open');
@@ -66,16 +84,28 @@ function toggleMobileMenu() {
   } else {
     menu.classList.add('open');
     btn && btn.classList.add('open');
+    btn && btn.setAttribute('aria-expanded', 'true');
+    backdrop && backdrop.classList.add('open');
   }
 }
 
 function closeMobileMenu() {
   const menu = document.getElementById('mobile-menu');
   const btn = document.getElementById('hamburger-btn');
+  const backdrop = document.getElementById('mobile-backdrop');
   if (!menu) return;
   menu.classList.remove('open');
   btn && btn.classList.remove('open');
+  btn && btn.setAttribute('aria-expanded', 'false');
+  backdrop && backdrop.classList.remove('open');
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+  const hamburgerBtn = document.getElementById('hamburger-btn');
+  if (hamburgerBtn) {
+    hamburgerBtn.addEventListener('click', toggleMobileMenu);
+  }
+});
 
 // Sticky Navbar Scroll Effect
 window.addEventListener('scroll', () => {
