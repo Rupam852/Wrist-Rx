@@ -235,17 +235,39 @@ class _FormattedAiText extends StatelessWidget {
     final lines = content.split('\n');
     final widgets = <Widget>[];
 
-    for (final rawLine in lines) {
-      final line = rawLine.trim();
+    int i = 0;
+    while (i < lines.length) {
+      final line = lines[i].trim();
       if (line.isEmpty) {
         widgets.add(const SizedBox(height: 6));
+        i++;
         continue;
       }
+
+      // Markdown table block: consecutive lines starting with '|'
+      if (line.startsWith('|') && line.contains('|')) {
+        final tableLines = <String>[];
+        while (i < lines.length && lines[i].trim().startsWith('|')) {
+          tableLines.add(lines[i].trim());
+          i++;
+        }
+        final tableWidget = _buildTable(tableLines);
+        if (tableWidget != null) {
+          widgets.add(Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: tableWidget,
+          ));
+        }
+        continue;
+      }
+
       // Skip horizontal rules like --- or ***
       if (RegExp(r'^[-*_]{3,}$').hasMatch(line)) {
         widgets.add(const Divider(height: 14, color: Colors.white12));
+        i++;
         continue;
       }
+
       // Headings (#, ##, ###)
       final headingMatch = RegExp(r'^#{1,4}\s+(.*)$').firstMatch(line);
       if (headingMatch != null) {
@@ -262,8 +284,34 @@ class _FormattedAiText extends StatelessWidget {
             ),
           ),
         ));
+        i++;
         continue;
       }
+
+      // Numbered list items (1. , 2. )
+      final numberedMatch = RegExp(r'^(\d+\.)\s+(.*)$').firstMatch(line);
+      if (numberedMatch != null) {
+        widgets.add(Padding(
+          padding: const EdgeInsets.only(bottom: 5),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${numberedMatch.group(1)!} ',
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Expanded(child: _buildRichLine(numberedMatch.group(2)!)),
+            ],
+          ),
+        ));
+        i++;
+        continue;
+      }
+
       // Bullet list items (* or -)
       final bulletMatch = RegExp(r'^[\*\-]\s+(.*)$').firstMatch(line);
       if (bulletMatch != null) {
@@ -280,6 +328,7 @@ class _FormattedAiText extends StatelessWidget {
             ],
           ),
         ));
+        i++;
         continue;
       }
 
@@ -287,11 +336,75 @@ class _FormattedAiText extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 3),
         child: _buildRichLine(line),
       ));
+      i++;
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: widgets,
+    );
+  }
+
+  Widget? _buildTable(List<String> rawLines) {
+    final rows = <List<String>>[];
+    for (final raw in rawLines) {
+      // Skip separator row like |---|---|
+      if (RegExp(r'^\|[\s\-:|]+\|$').hasMatch(raw)) continue;
+      final cells = raw
+          .split('|')
+          .where((c) => c.trim().isNotEmpty)
+          .map((c) => c.trim().replaceAll('**', ''))
+          .toList();
+      if (cells.isNotEmpty) rows.add(cells);
+    }
+    if (rows.isEmpty) return null;
+
+    final colCount = rows.map((r) => r.length).reduce(math.max);
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surfaceDark,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.white12),
+        ),
+        child: Table(
+          defaultColumnWidth: const IntrinsicColumnWidth(),
+          border: TableBorder.symmetric(
+            inside: const BorderSide(color: Colors.white10),
+          ),
+          children: rows.asMap().entries.map((entry) {
+            final isHeader = entry.key == 0;
+            final cells = List<String>.from(entry.value);
+            while (cells.length < colCount) {
+              cells.add('');
+            }
+            return TableRow(
+              decoration: isHeader
+                  ? BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.16),
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
+                    )
+                  : null,
+              children: cells
+                  .map((cell) => Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        child: Text(
+                          cell,
+                          style: TextStyle(
+                            color: isHeader ? AppColors.primary : Colors.white.withValues(alpha: 0.9),
+                            fontSize: 12.5,
+                            fontWeight: isHeader ? FontWeight.w700 : FontWeight.w400,
+                            height: 1.35,
+                          ),
+                        ),
+                      ))
+                  .toList(),
+            );
+          }).toList(),
+        ),
+      ),
     );
   }
 
