@@ -21,6 +21,7 @@ import '../watch/watch_details_sheet.dart';
 import '../watch/watch_provider.dart';
 import '../auth/auth_provider.dart';
 import '../reminders/reminder_provider.dart';
+import '../settings/app_update_provider.dart';
 import 'health_provider.dart';
 
 
@@ -122,6 +123,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
     final isStepsSupported = ref.watch(stepsSupportedProvider);
     final isSpo2Supported = ref.watch(spo2SupportedProvider);
     final user = ref.watch(userModelProvider);
+    final hasAppUpdate = ref.watch(appUpdateProvider.select((s) => s.hasUpdate));
 
     final watchDisplayName = (watchState.deviceName != null && watchState.deviceName!.isNotEmpty)
         ? watchState.deviceName!
@@ -203,9 +205,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
                 ),
               ),
             ),
-          // Settings button
+          // Settings button (with red dot when an app update is available)
           IconButton(
-            icon: const Icon(Icons.settings_rounded, color: Colors.white70),
+            icon: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                const Icon(Icons.settings_rounded, color: Colors.white70),
+                if (hasAppUpdate)
+                  Positioned(
+                    right: -2,
+                    top: -2,
+                    child: Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: AppColors.sosRed,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.backgroundDark, width: 1.5),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
             tooltip: 'Settings',
             onPressed: () => context.push('/settings'),
           ),

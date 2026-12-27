@@ -15,6 +15,7 @@ import '../auth/auth_provider.dart';
 import '../home/health_provider.dart';
 import '../ai/ai_provider.dart';
 import 'hardware_diagnostics_screen.dart';
+import 'app_update_provider.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -574,6 +575,83 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ],
             ),
           ),
+          const SizedBox(height: 24),
+
+          // ── App Updates ────────────────────────────────
+          _SectionHeader('App Updates'),
+          Builder(builder: (context) {
+            final updateState = ref.watch(appUpdateProvider);
+            final hasUpdate = updateState.hasUpdate;
+            return Container(
+              decoration: BoxDecoration(
+                color: AppColors.cardDark,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: hasUpdate
+                      ? AppColors.sosRed.withValues(alpha: 0.55)
+                      : AppColors.primary.withValues(alpha: 0.25),
+                ),
+              ),
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                leading: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: (hasUpdate ? AppColors.sosRed : AppColors.primary)
+                            .withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.system_update_rounded,
+                        color: hasUpdate ? AppColors.sosRed : AppColors.primary,
+                        size: 24,
+                      ),
+                    ),
+                    if (hasUpdate)
+                      Positioned(
+                        right: -2,
+                        top: -2,
+                        child: Container(
+                          width: 11,
+                          height: 11,
+                          decoration: BoxDecoration(
+                            color: AppColors.sosRed,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppColors.cardDark, width: 1.5),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                title: Row(
+                  children: [
+                    const Text(
+                      'App Updater',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15),
+                    ),
+                    if (hasUpdate) ...[
+                      const SizedBox(width: 8),
+                      const AppStatusBadge(label: 'UPDATE AVAILABLE', color: AppColors.sosRed),
+                    ],
+                  ],
+                ),
+                subtitle: Text(
+                  hasUpdate
+                      ? 'Version ${updateState.latestInfo?.version ?? ""} is ready to download'
+                      : 'Current version: v$currentAppVersion • Auto-check ${updateState.autoCheckEnabled ? "ON" : "OFF"}',
+                  style: TextStyle(
+                    color: hasUpdate ? Colors.white70 : Colors.white60,
+                    fontSize: 12,
+                  ),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white54),
+                onTap: () => context.push('/app-update'),
+              ),
+            );
+          }),
           const SizedBox(height: 24),
 
           // ── Smartwatch Hardware Diagnostics ────────────
