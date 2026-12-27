@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Terms &amp; Conditions — Wrist Rx</title>
+  <meta name="description" content="Terms &amp; Conditions for Wrist Rx Smartwatch Health, OpenRouter AI &amp; SOS Guardian.">
+  <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script>try{var t=localStorage.getItem('wristrx_theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+  <link rel="stylesheet" href="style.css?v=4">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar" id="navbar" aria-label="Main navigation">
+    <div class="container nav-container">
+      <a href="index.html" class="nav-brand">
+        <img src="assets/images/app_logo.png" alt="Wrist Rx Logo" class="nav-logo">
+        <span class="nav-title">Wrist Rx</span>
+      </a>
+
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="privacy.html">Privacy Policy</a></li>
+        <li><a href="terms.html" class="nav-active">Terms &amp; Conditions</a></li>
+      </ul>
+
+      <div class="nav-right">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to Light Mode" title="Switch to Light Mode" aria-pressed="false">
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <span class="theme-label">Light</span>
+        </button>
+        <a href="index.html" class="btn-secondary">Back to Home</a>
+        <button type="button" class="hamburger" id="hamburger-btn" aria-label="Toggle Menu" aria-expanded="false">
+          <span class="hamburger-bar"></span>
+          <span class="hamburger-bar"></span>
+          <span class="hamburger-bar"></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-menu" id="mobile-menu">
+      <ul class="mobile-nav-links">
+        <li><a href="index.html" onclick="closeMobileMenu()">Home</a></li>
+        <li><a href="privacy.html" onclick="closeMobileMenu()">Privacy Policy</a></li>
+        <li><a href="terms.html" onclick="closeMobileMenu()">Terms &amp; Conditions</a></li>
+      </ul>
+    </div>
+  </nav>
+  <div class="mobile-backdrop" id="mobile-backdrop" onclick="closeMobileMenu()"></div>
+
+  <main class="legal-page">
+    <div class="container">
+      <div class="legal-card">
+        <span class="section-eyebrow">LEGAL &amp; TERMS</span>
+        <h1 class="legal-title">Terms &amp; Conditions</h1>
+        <p class="legal-updated">Last Updated: December 2026 &bull; Wrist Rx Android Application &amp; Web Platform</p>
+
+        <section class="legal-section">
+          <h2>1. Wellness &amp; Informational Purpose</h2>
+          <p>
+            Wrist Rx is a personal wellness, smartwatch telemetry, and emergency assistance companion. It is not a certified medical device and does not diagnose, treat, cure, or prevent any disease. Always consult a qualified healthcare professional for medical advice or emergencies.
+          </p>
+        </section>
+
+        <section class="legal-section">
+          <h2>2. Emergency SOS &amp; 112 Helpline</h2>
+          <p>
+            SOS alerts and the 112 National Helpline dialer depend on your smartphone's GPS accuracy, battery level, cellular/internet availability, and your Default Messages App or WhatsApp. You are responsible for reviewing and sending SOS messages and verifying critical emergency calls directly.
+          </p>
+        </section>
+
+        <section class="legal-section">
+          <h2>3. User-Provided OpenRouter API Keys</h2>
+          <p>
+            AI Health Chat and Background AI Watch Auto-Config operate using the OpenRouter API key and model selected by you. Any usage limits, rate limits, or third-party provider terms associated with your OpenRouter key are governed by OpenRouter's terms of service.
+          </p>
+        </section>
+
+        <section class="legal-section">
+          <h2>4. Smartwatch Compatibility &amp; Updates</h2>
+          <p>
+            BLE protocol support varies across smartwatch manufacturers and firmware versions. While Wrist Rx provides auto-detection, AI Auto-Config, and an In-App OTA Updater, uninterrupted compatibility with every third-party wearable cannot be guaranteed.
+          </p>
+        </section>
+
+        <section class="legal-section">
+          <h2>5. Support &amp; Inquiries</h2>
+          <p>
+            For bug reports, Watch Log diagnostics, or legal questions, contact the developer at <a href="mailto:rupambairagya08@gmail.com">rupambairagya08@gmail.com</a>.
+          </p>
+        </section>
+
+        <div class="legal-actions">
+          <a href="index.html" class="btn-primary">Return to Home</a>
+          <a href="privacy.html" class="btn-secondary">Read Privacy Policy</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <p>&copy; 2026 Wrist Rx. Developed by Rupam Bairagya.</p>
+        <p><a href="privacy.html">Privacy Policy</a> &bull; <a href="terms.html">Terms &amp; Conditions</a></p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js?v=4"></script>
+</body>
+</html>

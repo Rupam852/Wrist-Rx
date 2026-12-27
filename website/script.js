@@ -32,7 +32,7 @@
   let savedTheme = 'dark';
   try {
     savedTheme = localStorage.getItem('wristrx_theme') || 'dark';
-  } catch (_) {}
+  } catch (_) { }
   applyTheme(savedTheme);
 
   if (toggleBtn) {
@@ -41,7 +41,7 @@
       applyTheme(next);
       try {
         localStorage.setItem('wristrx_theme', next);
-      } catch (_) {}
+      } catch (_) { }
     });
   }
 })();
@@ -142,7 +142,7 @@ function previewImage(src, name, role = 'Collaborator') {
   const modalSrc = document.getElementById('img-modal-src');
   const modalTitle = document.getElementById('img-modal-title');
   const modalSubtitle = document.getElementById('img-modal-subtitle');
-  
+
   if (modalSrc && modalTitle) {
     modalSrc.src = src;
     modalTitle.textContent = name;
@@ -158,8 +158,6 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closeMobileMenu();
     closeModal('img-modal-overlay');
-    closeModal('privacy-modal');
-    closeModal('terms-modal');
     closeModal('download-modal');
   }
 });

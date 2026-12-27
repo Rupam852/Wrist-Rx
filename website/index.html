@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
   <script>try{var t=localStorage.getItem('wristrx_theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -512,8 +512,8 @@
         <div class="footer-col">
           <h4>Legal &amp; Support</h4>
           <ul>
-            <li><button type="button" class="footer-link-btn" onclick="openModal('privacy-modal')">Privacy Policy</button></li>
-            <li><button type="button" class="footer-link-btn" onclick="openModal('terms-modal')">Terms &amp; Conditions</button></li>
+            <li><a href="privacy.html">Privacy Policy</a></li>
+            <li><a href="terms.html">Terms &amp; Conditions</a></li>
             <li><button type="button" class="footer-link-btn" onclick="openModal('download-modal')">Download APK</button></li>
             <li><a href="mailto:rupambairagya08@gmail.com">Developer Email</a></li>
           </ul>
@@ -535,38 +535,6 @@
       <p id="img-modal-subtitle" class="download-subtitle">Collaborator</p>
       <div class="img-preview-frame">
         <img id="img-modal-src" src="" alt="Collaborator Portrait">
-      </div>
-    </div>
-  </div>
-
-  <!-- Privacy Policy Modal -->
-  <div id="privacy-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="privacy-modal-title" onclick="if(event.target === this) closeModal('privacy-modal')">
-    <div class="modal-card">
-      <button type="button" class="modal-close" aria-label="Close modal" onclick="closeModal('privacy-modal')">&times;</button>
-      <h3 id="privacy-modal-title" class="modal-title">Privacy Policy</h3>
-      <div class="modal-body">
-        <h4>1. Smartwatch Telemetry &amp; Local Storage</h4>
-        <p>Your Heart Rate, SpO2, and Step readings are received directly over Bluetooth Low Energy from your smartwatch. Telemetry is stored locally and optionally synced for your session.</p>
-        <h4>2. OpenRouter AI &amp; Watch Auto-Config</h4>
-        <p>When you configure your OpenRouter API key in Settings, prompts and anonymized BLE hex patterns are sent to OpenRouter solely to generate health responses or watch decoding rules.</p>
-        <h4>3. Full Cloud &amp; Local Data Wipe</h4>
-        <p>You can permanently delete both local app data and synced cloud records anytime via <strong>Settings &rarr; Data &amp; Storage</strong> or the <strong>AI Chat Clean</strong> button.</p>
-      </div>
-    </div>
-  </div>
-
-  <!-- Terms & Conditions Modal -->
-  <div id="terms-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="terms-modal-title" onclick="if(event.target === this) closeModal('terms-modal')">
-    <div class="modal-card">
-      <button type="button" class="modal-close" aria-label="Close modal" onclick="closeModal('terms-modal')">&times;</button>
-      <h3 id="terms-modal-title" class="modal-title">Terms &amp; Conditions</h3>
-      <div class="modal-body">
-        <h4>1. Wellness &amp; Informational Use</h4>
-        <p>Wrist Rx is a wellness companion and emergency assistance tool. It is not a certified medical device and does not replace professional medical diagnosis or treatment.</p>
-        <h4>2. Emergency SOS &amp; 112 Helpline</h4>
-        <p>SOS dispatch relies on your device's GPS, cellular/internet connectivity, and Default Messages App or WhatsApp. Always verify critical emergency calls directly.</p>
-        <h4>3. Open-Source &amp; Diagnostics</h4>
-        <p>Watch Log Reports submitted by users are voluntary and used strictly to improve smartwatch BLE protocol compatibility.</p>
       </div>
     </div>
   </div>
@@ -596,6 +564,6 @@
     </div>
   </div>
 
-  <script src="script.js?v=3"></script>
+  <script src="script.js?v=4"></script>
 </body>
 </html>
