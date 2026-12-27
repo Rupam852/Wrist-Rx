@@ -124,6 +124,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
     final isSpo2Supported = ref.watch(spo2SupportedProvider);
     final user = ref.watch(userModelProvider);
     final hasAppUpdate = ref.watch(appUpdateProvider.select((s) => s.hasUpdate));
+    final watchBattery = ref.watch(watchBatteryProvider);
+    final watchCharging = ref.watch(watchIsChargingProvider);
 
     final watchDisplayName = (watchState.deviceName != null && watchState.deviceName!.isNotEmpty)
         ? watchState.deviceName!
@@ -178,7 +180,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
           ],
         ),
         actions: [
-          // Watch Details button (visible when Watch is Connected)
+          // Watch Details + Live Battery Pill (visible when Watch is Connected)
           if (isConnected)
             GestureDetector(
               onTap: () => WatchDetailsSheet.show(context),
@@ -186,21 +188,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
                 margin: const EdgeInsets.only(right: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.15),
+                  color: AppColors.primary.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.primary.withOpacity(0.4)),
+                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.4)),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.watch_rounded, color: AppColors.primary, size: 18),
+                    const Icon(Icons.watch_rounded, color: AppColors.primary, size: 17),
                     const SizedBox(width: 5),
                     Text(
-                      watchDisplayName,
+                      '$watchDisplayName • $watchBattery%',
                       style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
                     ),
-                    const SizedBox(width: 5),
-                    const Icon(Icons.circle, color: Colors.greenAccent, size: 6),
+                    const SizedBox(width: 4),
+                    Icon(
+                      watchCharging ? Icons.bolt_rounded : Icons.circle,
+                      color: watchCharging ? Colors.amberAccent : Colors.greenAccent,
+                      size: watchCharging ? 13 : 6,
+                    ),
                   ],
                 ),
               ),
@@ -282,7 +288,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
                     : null,
               ),
 
-              // Metric Cards Grid (4 Core Vitals with real-life clinical status badges)
+              // Metric Cards Grid (Hides unsupported sensors cleanly when watch is connected)
               GridView.count(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
@@ -291,70 +297,51 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
                 mainAxisSpacing: AppSpacing.md,
                 childAspectRatio: 0.9,
                 children: [
-                  // 1. Heart Rate
-                  _MetricCard(
-                    gradient: AppColors.heartGradient,
-                    icon: Icons.favorite_rounded,
-                    title: 'Heart Rate',
-                    value: (isConnected && !isHrSupported)
-                        ? 'N/A'
-                        : (hasHr ? health.heartRate.round().toString() : '--'),
-                    unit: (isConnected && !isHrSupported) ? 'Not supported' : 'BPM',
-                    isPulsing: isConnected && hasHr && isHrSupported,
-                    pulseController: _pulseController,
-                    smallValue: isConnected && !isHrSupported,
-                    status: (isConnected && !isHrSupported)
-                        ? const MetricAssessment(label: 'N/A', color: AppColors.textMuted)
-                        : HealthRules.heartRateStatus(health.heartRate),
-                  ),
-                  // 2. Blood Pressure
-                  _MetricCard(
-                    gradient: AppColors.bpGradient,
-                    icon: Icons.bloodtype_rounded,
-                    title: 'Blood Pressure',
-                    value: (isConnected && !isBpSupported)
-                        ? 'N/A'
-                        : (hasBp ? '${health.systolic.round()}/${health.diastolic.round()}' : '--/--'),
-                    unit: (isConnected && !isBpSupported) ? 'Not supported' : 'mmHg',
-                    isPulsing: isConnected && hasBp && isBpSupported,
-                    pulseController: _pulseController,
-                    smallValue: isConnected && !isBpSupported,
-                    status: (isConnected && !isBpSupported)
-                        ? const MetricAssessment(label: 'N/A', color: AppColors.textMuted)
-                        : HealthRules.bloodPressureStatus(health.systolic, health.diastolic),
-                  ),
-                  // 3. Steps Pedometer
-                  _MetricCard(
-                    gradient: AppColors.stepsGradient,
-                    icon: Icons.directions_walk_rounded,
-                    title: 'Steps Pedometer',
-                    value: (isConnected && !isStepsSupported)
-                        ? 'N/A'
-                        : _formatSteps(health.steps),
-                    unit: (isConnected && !isStepsSupported) ? 'Not supported' : 'steps / 10k goal',
-                    isPulsing: isConnected && isStepsSupported,
-                    pulseController: _pulseController,
-                    smallValue: isConnected && !isStepsSupported,
-                    status: (isConnected && !isStepsSupported)
-                        ? const MetricAssessment(label: 'N/A', color: AppColors.textMuted)
-                        : HealthRules.stepsStatus(health.steps),
-                  ),
-                  // 4. Blood Oxygen (SpO2)
-                  _MetricCard(
-                    gradient: AppColors.spo2Gradient,
-                    icon: Icons.air_rounded,
-                    title: 'Blood Oxygen',
-                    value: (isConnected && !isSpo2Supported)
-                        ? 'N/A'
-                        : (hasSpo2 ? '${health.spo2}%' : '--%'),
-                    unit: (isConnected && !isSpo2Supported) ? 'Not supported' : 'SpO2',
-                    isPulsing: isConnected && hasSpo2 && isSpo2Supported,
-                    pulseController: _pulseController,
-                    smallValue: isConnected && !isSpo2Supported,
-                    status: (isConnected && !isSpo2Supported)
-                        ? const MetricAssessment(label: 'N/A', color: AppColors.textMuted)
-                        : HealthRules.spo2Status(health.spo2),
-                  ),
+                  if (!isConnected || isHrSupported)
+                    _MetricCard(
+                      gradient: AppColors.heartGradient,
+                      icon: Icons.favorite_rounded,
+                      title: 'Heart Rate',
+                      value: hasHr ? health.heartRate.round().toString() : '--',
+                      unit: 'BPM',
+                      isPulsing: isConnected && hasHr,
+                      pulseController: _pulseController,
+                      status: HealthRules.heartRateStatus(health.heartRate),
+                    ),
+                  if (!isConnected || isBpSupported)
+                    _MetricCard(
+                      gradient: AppColors.bpGradient,
+                      icon: Icons.bloodtype_rounded,
+                      title: 'Blood Pressure',
+                      value: hasBp ? '${health.systolic.round()}/${health.diastolic.round()}' : '--/--',
+                      unit: 'mmHg',
+                      isPulsing: isConnected && hasBp,
+                      pulseController: _pulseController,
+                      status: HealthRules.bloodPressureStatus(health.systolic, health.diastolic),
+                    ),
+                  if (!isConnected || isStepsSupported)
+                    _MetricCard(
+                      gradient: AppColors.stepsGradient,
+                      icon: Icons.directions_walk_rounded,
+                      title: 'Steps Pedometer',
+                      value: _formatSteps(health.steps),
+                      unit: 'steps / 10k goal',
+                      isPulsing: isConnected,
+                      pulseController: _pulseController,
+                      status: HealthRules.stepsStatus(health.steps),
+                      progress: (health.steps / HealthRules.dailyStepsGoal).clamp(0.0, 1.0),
+                    ),
+                  if (!isConnected || isSpo2Supported)
+                    _MetricCard(
+                      gradient: AppColors.spo2Gradient,
+                      icon: Icons.air_rounded,
+                      title: 'Blood Oxygen',
+                      value: hasSpo2 ? '${health.spo2}%' : '--%',
+                      unit: 'SpO2',
+                      isPulsing: isConnected && hasSpo2,
+                      pulseController: _pulseController,
+                      status: HealthRules.spo2Status(health.spo2),
+                    ),
                 ],
               ).animate().fadeIn(delay: 200.ms),
 
@@ -766,11 +753,13 @@ class _MetricCard extends StatelessWidget {
   final AnimationController pulseController;
   final bool smallValue;
   final MetricAssessment status;
+  final double? progress;
 
   const _MetricCard({
     required this.gradient, required this.icon, required this.title,
     required this.value, required this.unit, required this.isPulsing,
-    required this.pulseController, required this.status, this.smallValue = false,
+    required this.pulseController, required this.status,
+    this.smallValue = false, this.progress,
   });
 
   @override
@@ -828,6 +817,18 @@ class _MetricCard extends StatelessWidget {
           Text(unit, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
           const SizedBox(height: 4),
           Text(title, style: const TextStyle(color: AppColors.textMuted, fontSize: 11, fontWeight: FontWeight.w500)),
+          if (progress != null) ...[
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 4,
+                backgroundColor: Colors.white10,
+                valueColor: AlwaysStoppedAnimation<Color>(gradient.colors.first),
+              ),
+            ),
+          ],
         ],
       ),
     );
