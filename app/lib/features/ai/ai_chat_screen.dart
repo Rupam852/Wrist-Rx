@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,8 +34,18 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
     _controller.clear();
     setState(() => _isSending = true);
 
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: 250.ms,
+          curve: Curves.easeOut,
+        );
+      }
+    });
+
     final user = ref.read(userModelProvider);
-    final model = user?.settings.aiModel ?? 'auto';
+    final model = user?.settings.aiModel ?? 'openrouter/free';
 
     await ref.read(aiMessagesProvider.notifier).sendMessage(text, model);
     setState(() => _isSending = false);
@@ -72,7 +83,7 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('Health AI', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                Text('Powered by Gemini', style: TextStyle(fontSize: 11, color: AppColors.onSurfaceDark)),
+                Text('Powered by OpenRouter', style: TextStyle(fontSize: 11, color: AppColors.onSurfaceDark)),
               ],
             ),
           ],
@@ -133,7 +144,7 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
           ],
         ),
         content: const Text(
-          'Your AI assistant uses your health data and profile to provide personalized suggestions.\n\nAdd your Gemini API key in Settings → AI Configuration to enable the AI.',
+          'Your AI assistant uses your health data and profile to provide personalized suggestions.\n\nAdd your OpenRouter API key in Settings → OpenRouter API Config to enable the AI.',
           style: TextStyle(color: Colors.white70, height: 1.4),
         ),
       ),
@@ -209,7 +220,25 @@ class _TypingIndicator extends StatefulWidget {
   State<_TypingIndicator> createState() => _TypingIndicatorState();
 }
 
-class _TypingIndicatorState extends State<_TypingIndicator> with TickerProviderStateMixin {
+class _TypingIndicatorState extends State<_TypingIndicator>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -217,8 +246,12 @@ class _TypingIndicatorState extends State<_TypingIndicator> with TickerProviderS
       child: Row(
         children: [
           Container(
-            width: 32, height: 32,
-            decoration: BoxDecoration(gradient: AppColors.primaryGradient, borderRadius: BorderRadius.circular(10)),
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              gradient: AppColors.primaryGradient,
+              borderRadius: BorderRadius.circular(10),
+            ),
             child: const Icon(Icons.psychology_rounded, color: Colors.white, size: 18),
           ),
           const SizedBox(width: 8),
@@ -227,23 +260,43 @@ class _TypingIndicatorState extends State<_TypingIndicator> with TickerProviderS
             decoration: BoxDecoration(
               color: AppColors.cardDark,
               borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(18), topRight: Radius.circular(18),
-                bottomRight: Radius.circular(18), bottomLeft: Radius.circular(4),
+                topLeft: Radius.circular(18),
+                topRight: Radius.circular(18),
+                bottomRight: Radius.circular(18),
+                bottomLeft: Radius.circular(4),
               ),
               border: Border.all(color: Colors.white10),
             ),
-            child: Row(children: [
-              for (int i = 0; i < 3; i++)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: Container(
-                    width: 8, height: 8,
-                    decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-                  ).animate(onPlay: (c) => c.repeat())
-                    .fadeOut(delay: Duration(milliseconds: i * 150), duration: 400.ms)
-                    .then().fadeIn(duration: 400.ms),
-                ),
-            ]),
+            child: AnimatedBuilder(
+              animation: _controller,
+              builder: (_, __) {
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: List.generate(3, (i) {
+                    final phase = (_controller.value * 2 * math.pi) - (i * 0.9);
+                    final offsetY = -5.0 * math.max(0.0, math.sin(phase));
+                    final opacity = 0.45 + 0.55 * math.max(0.0, math.sin(phase));
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Transform.translate(
+                        offset: Offset(0, offsetY),
+                        child: Opacity(
+                          opacity: opacity,
+                          child: Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: AppColors.primary,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                );
+              },
+            ),
           ),
         ],
       ),

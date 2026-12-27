@@ -34,7 +34,7 @@ class AiMessagesNotifier extends StateNotifier<List<ChatMessage>> {
     if (apiKey == null || apiKey.isEmpty) {
       state = [...state,
         ChatMessage(role: 'user', content: message),
-        ChatMessage(role: 'ai', content: '⚠️ Please add your Gemini API key in Settings → AI Configuration to use the AI assistant.'),
+        ChatMessage(role: 'ai', content: '⚠️ Please add your OpenRouter API key in Settings → OpenRouter API Config to use the AI assistant.'),
       ];
       return;
     }

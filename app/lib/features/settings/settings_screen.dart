@@ -26,14 +26,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _apiKeyObscured = true;
   bool _isSavingKey = false;
   bool _isCleaningData = false;
-  String _selectedModel = 'auto';
+  String _selectedModel = 'openrouter/free';
   bool _isLoadingKey = true;
   bool? _syncCloudValue;
 
-  // Only 2 options: Auto (smart fallback) and Custom (user-defined)
-  final _models = [
-    ('auto', 'Auto (Recommended)'),
-    ('custom', 'Custom Model'),
+  // Verified live OpenRouter models (tested with OpenRouter API)
+  final _models = const [
+    ('openrouter/free', 'Auto Free Router (Recommended)'),
+    ('nvidia/nemotron-3.5-lightning:free', 'NVIDIA Nemotron 3.5 Lightning (Free)'),
+    ('liquid/lfm-3-1.7b:free', 'LiquidAI LFM3 1.7B (Free)'),
+    ('prime-intellect/intellect-4:free', 'Prime Intellect INTELLECT-4 (Free)'),
+    ('google/gemma-4-31b-it:free', 'Google Gemma 4 31B (Free)'),
+    ('custom', 'Custom OpenRouter Model'),
   ];
 
   final _customModelController = TextEditingController();
@@ -44,7 +48,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _loadKey();
     _loadSyncCloudSetting();
     final user = ref.read(userModelProvider);
-    _selectedModel = user?.settings.aiModel ?? 'auto';
+    final savedModel = user?.settings.aiModel ?? 'openrouter/free';
+    final knownIds = _models.map((e) => e.$1).toSet();
+    if (savedModel == 'auto' || savedModel.startsWith('gemini')) {
+      _selectedModel = 'openrouter/free';
+    } else if (knownIds.contains(savedModel)) {
+      _selectedModel = savedModel;
+    } else if (savedModel.isNotEmpty) {
+      _selectedModel = 'custom';
+      _customModelController.text = savedModel;
+    }
   }
 
   Future<void> _loadSyncCloudSetting() async {
@@ -73,17 +86,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final user = ref.read(userModelProvider);
     if (user != null) {
       final modelToSave = _selectedModel == 'custom'
-          ? _customModelController.text.trim()
-          : 'auto'; // 'auto' tells backend to pick best model
-      final newSettings = user.settings.copyWith(aiModel: modelToSave);
+          ? (_customModelController.text.trim().isNotEmpty
+              ? _customModelController.text.trim()
+              : 'openrouter/free')
+          : _selectedModel;
+      final newSettings = user.settings.copyWith(
+        aiProvider: 'openrouter',
+        aiModel: modelToSave,
+      );
       await ref.read(userModelProvider.notifier).updateSettings(newSettings);
     }
     setState(() => _isSavingKey = false);
     if (mounted) {
       TopToast.show(
         context,
-        title: 'API Key Saved!',
-        message: 'Gemini AI key stored securely on your device.',
+        title: 'OpenRouter Config Saved!',
+        message: 'OpenRouter API key & model stored securely on your device.',
         type: TopToastType.success,
       );
     }
@@ -228,8 +246,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           const SizedBox(height: 24),
 
-          // ── AI Model Configuration ─────────────────────
-          _SectionHeader('Gemini AI Configuration'),
+          // ── OpenRouter AI Configuration ────────────────
+          _SectionHeader('OpenRouter API Config'),
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -240,75 +258,54 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Select AI Model', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14)),
+                const Text('Select OpenRouter Model', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14)),
                 const SizedBox(height: 4),
                 Text(
-                  'Auto uses the latest Gemini model and falls back automatically if one fails.',
+                  'Choose an active OpenRouter model from the dropdown below.',
                   style: TextStyle(color: AppColors.onSurfaceDark, fontSize: 11),
                 ),
                 const SizedBox(height: 12),
-                ..._models.map((m) => GestureDetector(
-                  onTap: () => setState(() => _selectedModel = m.$1),
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: _selectedModel == m.$1 ? AppColors.primary.withOpacity(0.15) : Colors.transparent,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: _selectedModel == m.$1 ? AppColors.primary : Colors.white12,
-                        width: 1.5,
-                      ),
-                    ),
-                    child: Row(children: [
-                      Icon(_selectedModel == m.$1 ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                          color: _selectedModel == m.$1 ? AppColors.primary : Colors.white30, size: 18),
-                      const SizedBox(width: 10),
-                      Expanded(child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(m.$2, style: TextStyle(
-                            color: _selectedModel == m.$1 ? Colors.white : AppColors.onSurfaceDark,
-                            fontSize: 13, fontWeight: FontWeight.w500)),
-                          if (m.$1 == 'auto')
-                            Text('gemini-2.5-flash → 2.0-flash → fallback',
-                              style: TextStyle(color: AppColors.onSurfaceDark, fontSize: 10)),
-                          if (m.$1 == 'custom')
-                            Text('Enter any Gemini model name manually',
-                              style: TextStyle(color: AppColors.onSurfaceDark, fontSize: 10)),
-                        ],
-                      )),
-                      if (m.$1 == 'auto')
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.green.withOpacity(0.2),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: const Text('Smart', style: TextStyle(color: Colors.green, fontSize: 10, fontWeight: FontWeight.w700)),
-                        ),
-                    ]),
+                DropdownButtonFormField<String>(
+                  initialValue: _models.any((m) => m.$1 == _selectedModel) ? _selectedModel : 'openrouter/free',
+                  isExpanded: true,
+                  dropdownColor: AppColors.cardDark,
+                  iconEnabledColor: AppColors.primary,
+                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500),
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.auto_awesome_rounded, color: AppColors.primary),
+                    labelText: 'AI Model',
                   ),
-                )),
+                  items: _models
+                      .map((m) => DropdownMenuItem<String>(
+                            value: m.$1,
+                            child: Text(m.$2, overflow: TextOverflow.ellipsis),
+                          ))
+                      .toList(),
+                  onChanged: (val) {
+                    if (val != null) {
+                      setState(() => _selectedModel = val);
+                    }
+                  },
+                ),
                 if (_selectedModel == 'custom') ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   TextField(
                     controller: _customModelController,
                     style: const TextStyle(color: Colors.white),
                     decoration: const InputDecoration(
-                      hintText: 'e.g. gemini-2.5-pro or gemini-2.0-flash',
+                      hintText: 'e.g. meta-llama/llama-3.3-70b-instruct:free',
                       prefixIcon: Icon(Icons.edit_rounded, color: AppColors.primary),
-                      helperText: 'Find model names at aistudio.google.com',
+                      helperText: 'Find model IDs at openrouter.ai/models',
                       helperStyle: TextStyle(color: Colors.white38, fontSize: 11),
                     ),
                   ),
                 ],
                 const Divider(height: 24),
 
-                // API Key
-                const Text('API Credentials', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14)),
+                // OpenRouter API Key
+                const Text('OpenRouter API Key', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14)),
                 const SizedBox(height: 8),
-                Text('Your API key is stored securely on this device.',
+                Text('Your OpenRouter key is stored securely on this device.',
                   style: TextStyle(color: AppColors.onSurfaceDark, fontSize: 12)),
                 const SizedBox(height: 10),
                 _isLoadingKey
@@ -318,7 +315,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         obscureText: _apiKeyObscured,
                         style: const TextStyle(color: Colors.white, fontSize: 13, letterSpacing: 1),
                         decoration: InputDecoration(
-                          hintText: 'Paste your Gemini API key',
+                          hintText: 'Paste your OpenRouter API key (sk-or-v1-...)',
                           prefixIcon: const Icon(Icons.key_rounded, color: AppColors.primary),
                           suffixIcon: Row(mainAxisSize: MainAxisSize.min, children: [
                             IconButton(
