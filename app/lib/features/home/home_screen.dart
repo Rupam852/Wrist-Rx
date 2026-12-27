@@ -37,6 +37,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProviderStateMixin {
   late AnimationController _pulseController;
   Timer? _gpsTimer;
+  bool _watchLogPromptQueued = false;
 
   @override
   void initState() {
@@ -140,6 +141,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
         _showOutOfRangeDisconnectDialog(context, deviceName);
 
         Future.microtask(() => ref.read(watchOutOfRangeProvider.notifier).state = null);
+      }
+    });
+
+    // Show one-time developer log contribution prompt after first watch connection
+    ref.listen<bool>(watchConnectedProvider, (previous, next) {
+      if (next && previous != true) {
+        _maybeShowWatchLogPrompt(watchDisplayName);
       }
     });
 
@@ -446,6 +454,80 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
               }
             },
             child: const Text('Disconnect'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _maybeShowWatchLogPrompt(String watchName) async {
+    if (_watchLogPromptQueued) return;
+    _watchLogPromptQueued = true;
+
+    final alreadyShown = await StorageService.getSetting<bool>('watch_log_prompt_shown') ?? false;
+    if (alreadyShown) return;
+
+    // Wait briefly so initial BLE services & telemetry packets are captured
+    await Future.delayed(const Duration(seconds: 2));
+    if (!mounted || !ref.read(watchConnectedProvider)) return;
+
+    await StorageService.saveSetting('watch_log_prompt_shown', true);
+    if (!mounted) return;
+
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (dlgCtx) => AlertDialog(
+        backgroundColor: AppColors.cardDark,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: AppColors.borderSubtle),
+        ),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.article_rounded, color: AppColors.primary, size: 22),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text(
+                'Improve Watch Support',
+                style: TextStyle(color: AppColors.textPrimary, fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.close_rounded, color: AppColors.textMuted, size: 20),
+              onPressed: () => Navigator.of(dlgCtx).pop(),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+            ),
+          ],
+        ),
+        content: Text(
+          'For a better experience and accurate health tracking, please consider contributing by sharing your "$watchName" log report with our developer. This helps us fine-tune support for your exact watch model.',
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 13.5, height: 1.45),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dlgCtx).pop(),
+            child: const Text('Not Now', style: TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w600)),
+          ),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            onPressed: () {
+              Navigator.of(dlgCtx).pop();
+              context.push('/watch-logs');
+            },
+            icon: const Icon(Icons.send_rounded, size: 16),
+            label: const Text('Share Log Report', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
