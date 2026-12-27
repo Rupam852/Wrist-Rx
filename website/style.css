@@ -1471,7 +1471,8 @@ code {
 
 @media (max-width: 960px) {
 
-  .nav-links {
+  .nav-links,
+  .nav-download-btn {
     display: none;
   }
 
