@@ -1379,8 +1379,7 @@ code {
 }
 
 @media (max-width: 960px) {
-  .nav-links,
-  .nav-download-btn { display: none; }
+  .nav-links { display: none; }
   .hamburger { display: flex; }
 }
 
