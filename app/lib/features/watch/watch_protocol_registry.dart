@@ -56,10 +56,10 @@ class WatchProtocolRegistry {
       ],
     ),
 
-    // 1. Fire-Boltt (Ninja, Ring, Phoenix, Hurricane, Invincible, Vision, Dazzle, Talk, Cobra, Supernova) — DaFit Protocol Engine
+    // 1. Fire-Boltt / Moyoung / Qube — DaFit Protocol Engine
     WatchBrandProfile(
-      brandName: 'Fire-Boltt',
-      namePrefixes: ['fire', 'boltt', 'ninja', 'ring', 'phoenix', 'invincible', 'vision', 'dazzle', 'talk', 'cobra', 'dafit'],
+      brandName: 'Fire-Boltt / Moyoung',
+      namePrefixes: ['fire', 'boltt', 'ninja', 'ring', 'phoenix', 'invincible', 'vision', 'dazzle', 'talk', 'cobra', 'dafit', 'moyoung', 'qube'],
       headerBytes: [0xAB, 0x55, 0xAA, 0xCD, 0xEA],
       stepProbes: [
         [0xAB, 0x00, 0x04, 0xFF, 0x51],

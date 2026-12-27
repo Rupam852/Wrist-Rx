@@ -641,7 +641,7 @@ class _ConnectWatchBanner extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text('Connect Your Watch', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15)),
-                  Text('Tap to connect via Bluetooth or Token', style: TextStyle(color: AppColors.onSurfaceDark, fontSize: 12)),
+                  Text('Tap to connect via Bluetooth', style: TextStyle(color: AppColors.onSurfaceDark, fontSize: 12)),
                 ],
               ),
             ),

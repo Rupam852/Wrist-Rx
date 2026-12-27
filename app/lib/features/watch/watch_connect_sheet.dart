@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/services/top_toast_service.dart';
 import '../home/health_provider.dart';
-import 'brand_selection_sheet.dart';
 import 'watch_provider.dart';
 
 class WatchConnectSheet extends ConsumerStatefulWidget {
@@ -15,20 +14,14 @@ class WatchConnectSheet extends ConsumerStatefulWidget {
   ConsumerState<WatchConnectSheet> createState() => _WatchConnectSheetState();
 }
 
-class _WatchConnectSheetState extends ConsumerState<WatchConnectSheet>
-    with SingleTickerProviderStateMixin {
-  late TabController _tabController;
-  final _tokenController = TextEditingController();
-
+class _WatchConnectSheetState extends ConsumerState<WatchConnectSheet> {
   List<ScanResult> _scanResults = [];
   bool _isScanning = false;
-  bool _isTokenLoading = false;
   String? _connectingDeviceId;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
     _startBleScan();
   }
 
@@ -137,8 +130,12 @@ class _WatchConnectSheetState extends ConsumerState<WatchConnectSheet>
       ref.read(watchConnectedProvider.notifier).state = true;
       if (mounted) {
         Navigator.pop(context);
-        // Prompt user to select their exact Watch Brand Engine
-        BrandSelectionSheet.show(context);
+        TopToast.show(
+          context,
+          title: 'Watch Connected!',
+          message: 'Protocol auto-detected for ${device.platformName.isNotEmpty ? device.platformName : "Smartwatch"}.',
+          type: TopToastType.success,
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -152,27 +149,6 @@ class _WatchConnectSheetState extends ConsumerState<WatchConnectSheet>
     } finally {
       if (mounted) setState(() => _connectingDeviceId = null);
     }
-  }
-
-  Future<void> _connectToken() async {
-    final token = _tokenController.text.trim();
-    if (token.isEmpty) return;
-
-    setState(() => _isTokenLoading = true);
-    final success = await ref.read(watchProvider.notifier).connectViaToken(token);
-    setState(() => _isTokenLoading = false);
-
-    if (success && mounted) {
-      ref.read(watchConnectedProvider.notifier).state = true;
-      Navigator.pop(context);
-    }
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    _tokenController.dispose();
-    super.dispose();
   }
 
   @override
@@ -189,37 +165,25 @@ class _WatchConnectSheetState extends ConsumerState<WatchConnectSheet>
           Container(width: 40, height: 4,
               decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2))),
           const SizedBox(height: 16),
-
-          TabBar(
-            controller: _tabController,
-            indicatorColor: AppColors.primary,
-            labelColor: AppColors.primary,
-            unselectedLabelColor: AppColors.onSurfaceDark,
-            labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-            tabs: const [
-              Tab(icon: Icon(Icons.bluetooth_rounded, size: 20), text: 'Bluetooth'),
-              Tab(icon: Icon(Icons.vpn_key_rounded, size: 20), text: 'Watch Token'),
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.bluetooth_rounded, color: AppColors.primary, size: 22),
+              SizedBox(width: 8),
+              Text(
+                'Connect via Bluetooth',
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16),
+              ),
             ],
           ),
-
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _BluetoothTab(
-                  scanResults: _scanResults,
-                  isScanning: _isScanning,
-                  connectingDeviceId: _connectingDeviceId,
-                  onScan: _startBleScan,
-                  onConnect: _connectBluetoothDevice,
-                ),
-                _TokenTab(
-                  controller: _tokenController,
-                  isLoading: _isTokenLoading,
-                  onConnect: _connectToken,
-                ),
-              ],
+            child: _BluetoothTab(
+              scanResults: _scanResults,
+              isScanning: _isScanning,
+              connectingDeviceId: _connectingDeviceId,
+              onScan: _startBleScan,
+              onConnect: _connectBluetoothDevice,
             ),
           ),
         ],
