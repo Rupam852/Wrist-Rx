@@ -169,10 +169,10 @@ class WatchNotifier extends StateNotifier<WatchState> {
       Future.delayed(const Duration(milliseconds: 500), () => _triggerWatchSync());
       Future.delayed(const Duration(milliseconds: 1500), () => _triggerWatchSync());
 
-      // 4. Continuous periodic probe timer every 3 seconds (ensures continuous live SpO2, Heart Rate, Steps, & Reminders)
+      // 4. Continuous periodic probe timer every 2 seconds for low-latency live SpO2, HR, & Steps
       _watchPingTimer?.cancel();
       _pingCycle = 0;
-      _watchPingTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+      _watchPingTimer = Timer.periodic(const Duration(seconds: 2), (_) {
         _triggerWatchSync();
       });
 
@@ -534,49 +534,55 @@ class WatchNotifier extends StateNotifier<WatchState> {
     Future.delayed(const Duration(milliseconds: 300), () => _triggerWatchSync());
   }
 
+  bool _isSyncingCycle = false;
+
   /// Sends smart sync probes every cycle:
   /// - Uses auto-detected Brand Protocol Profile if matched, or generic multi-probe fallback
   void _triggerWatchSync() async {
-    // 1. Poll readable characteristics continuously for watches that don't auto-notify (e.g. Battery 0x2A19)
-    for (final char in _readableCharacteristics) {
-      try {
-        final val = await char.read();
-        if (val.isNotEmpty) {
-          _parseBleBytes(val, char.uuid.toString());
-        }
-      } catch (_) {}
-    }
+    if (_isSyncingCycle) return;
+    _isSyncingCycle = true;
+    try {
+      // 1. Poll readable characteristics continuously (e.g. Battery 0x2A19, Moyoung Steps 0xFFF1)
+      for (final char in _readableCharacteristics) {
+        try {
+          final val = await char.read().timeout(const Duration(milliseconds: 500));
+          if (val.isNotEmpty) {
+            _parseBleBytes(val, char.uuid.toString());
+          }
+        } catch (_) {}
+      }
 
-    if (_writeCharacteristics.isEmpty) return;
+      if (_writeCharacteristics.isEmpty) return;
 
-    final cycle = _pingCycle % 3;
-    _pingCycle++;
+      final cycle = _pingCycle % 2;
+      _pingCycle++;
+      final bpSupported = ref.read(bpSupportedProvider);
 
-    // 🎯 If Brand Profile was Auto-Detected, send exact brand-tuned probes for 100% accuracy!
-    if (_detectedBrandProfile != null) {
-      for (final char in _writeCharacteristics) {
-        for (final p in _detectedBrandProfile!.batteryProbes) {
-          await _sendBleCommand(char, p);
-        }
-        for (final p in _detectedBrandProfile!.stepProbes) {
-          await _sendBleCommand(char, p);
-        }
-        if (cycle == 0) {
+      // 🎯 If Brand Profile was Auto-Detected, send HR + SpO2 + Steps every cycle (skip BP if unsupported)
+      if (_detectedBrandProfile != null) {
+        for (final char in _writeCharacteristics) {
+          for (final p in _detectedBrandProfile!.stepProbes) {
+            await _sendBleCommand(char, p);
+          }
           for (final p in _detectedBrandProfile!.hrProbes) {
             await _sendBleCommand(char, p);
           }
-        } else if (cycle == 1) {
-          for (final p in _detectedBrandProfile!.bpProbes) {
-            await _sendBleCommand(char, p);
-          }
-        } else {
           for (final p in _detectedBrandProfile!.spo2Probes) {
             await _sendBleCommand(char, p);
           }
+          if (cycle == 0) {
+            for (final p in _detectedBrandProfile!.batteryProbes) {
+              await _sendBleCommand(char, p);
+            }
+            if (bpSupported) {
+              for (final p in _detectedBrandProfile!.bpProbes) {
+                await _sendBleCommand(char, p);
+              }
+            }
+          }
         }
+        return;
       }
-      return;
-    }
 
     // Generic Multi-Vendor Probe Fallback
     for (final char in _writeCharacteristics) {
@@ -612,6 +618,9 @@ class WatchNotifier extends StateNotifier<WatchState> {
         await _sendBleCommand(char, [0xAB, 0x12]);
         await _sendBleCommand(char, [0x55, 0x12]);
       }
+    }
+    } finally {
+      _isSyncingCycle = false;
     }
   }
 
@@ -916,7 +925,8 @@ class WatchNotifier extends StateNotifier<WatchState> {
         if (bytes.length >= dataStart + 4) {
           steps = bytes[dataStart] | (bytes[dataStart + 1] << 8) | (bytes[dataStart + 2] << 16) | (bytes[dataStart + 3] << 24);
         }
-        if (steps >= 0 && steps < 200000) {
+        final currentSteps = ref.read(healthProvider).steps;
+        if (steps > 0 && steps < 200000 && steps >= currentSteps) {
           ref.read(stepsSupportedProvider.notifier).state = true;
           _saveAndPush({'steps': steps});
           return;
