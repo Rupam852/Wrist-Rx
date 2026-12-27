@@ -1,8 +1,18 @@
 node_modules/
 .env
+.env.*
+!.env.example
 *.log
 .DS_Store
 dist/
 build/
 backend/node_modules/
 backend/.env
+
+# Firebase & Android Signing Secrets
+google-services.json
+**/google-services.json
+*.keystore
+*.jks
+key.properties
+**/key.properties
