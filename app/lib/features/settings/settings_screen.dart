@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../core/theme/app_colors.dart';
+import '../../shared/widgets/app_ui_components.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/top_toast_service.dart';
@@ -32,12 +33,48 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   // Verified live OpenRouter models (tested with OpenRouter API)
   final _models = const [
-    ('openrouter/free', 'Auto Free Router (Recommended)'),
-    ('nvidia/nemotron-3.5-lightning:free', 'NVIDIA Nemotron 3.5 Lightning (Free)'),
-    ('liquid/lfm-3-1.7b:free', 'LiquidAI LFM3 1.7B (Free)'),
-    ('prime-intellect/intellect-4:free', 'Prime Intellect INTELLECT-4 (Free)'),
-    ('google/gemma-4-31b-it:free', 'Google Gemma 4 31B (Free)'),
-    ('custom', 'Custom OpenRouter Model'),
+    (
+      id: 'openrouter/free',
+      name: 'Auto Free Router',
+      subtitle: 'Automatically picks the fastest live free model',
+      badge: 'RECOMMENDED',
+      color: AppColors.primary,
+    ),
+    (
+      id: 'nvidia/nemotron-3.5-lightning:free',
+      name: 'NVIDIA Nemotron 3.5 Lightning',
+      subtitle: 'Low-latency fast health Q&A & insights',
+      badge: 'FAST',
+      color: AppColors.success,
+    ),
+    (
+      id: 'liquid/lfm-3-1.7b:free',
+      name: 'LiquidAI LFM3 1.7B',
+      subtitle: 'Ultra-lightweight instant response model',
+      badge: 'LIGHT',
+      color: AppColors.spo2Color,
+    ),
+    (
+      id: 'prime-intellect/intellect-4:free',
+      name: 'Prime Intellect INTELLECT-4',
+      subtitle: 'Structured reasoning & wellness analysis',
+      badge: 'REASONING',
+      color: AppColors.info,
+    ),
+    (
+      id: 'google/gemma-4-31b-it:free',
+      name: 'Google Gemma 4 31B',
+      subtitle: 'High-capacity open model (with auto-fallback)',
+      badge: 'FREE',
+      color: AppColors.gpsColor,
+    ),
+    (
+      id: 'custom',
+      name: 'Custom OpenRouter Model',
+      subtitle: 'Enter any OpenRouter model ID manually',
+      badge: 'CUSTOM',
+      color: AppColors.textSecondary,
+    ),
   ];
 
   final _customModelController = TextEditingController();
@@ -49,7 +86,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _loadSyncCloudSetting();
     final user = ref.read(userModelProvider);
     final savedModel = user?.settings.aiModel ?? 'openrouter/free';
-    final knownIds = _models.map((e) => e.$1).toSet();
+    final knownIds = _models.map((e) => e.id).toSet();
     if (savedModel == 'auto' || savedModel.startsWith('gemini')) {
       _selectedModel = 'openrouter/free';
     } else if (knownIds.contains(savedModel)) {
@@ -58,6 +95,150 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       _selectedModel = 'custom';
       _customModelController.text = savedModel;
     }
+  }
+
+  void _showModelPickerSheet() {
+    HapticService.selectionClick(ref);
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surfaceDark,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.borderStrong,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.auto_awesome_rounded, color: AppColors.primary, size: 20),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Select OpenRouter Model',
+                          style: TextStyle(color: AppColors.textPrimary, fontSize: 17, fontWeight: FontWeight.w700),
+                        ),
+                        Text(
+                          'Tap a model to use for Health AI chat',
+                          style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: _models.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (_, idx) {
+                    final m = _models[idx];
+                    final isSelected = _selectedModel == m.id;
+                    return Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () {
+                          HapticService.selectionClick(ref);
+                          setState(() => _selectedModel = m.id);
+                          Navigator.of(sheetCtx).pop();
+                        },
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AppColors.primary.withValues(alpha: 0.14)
+                                : AppColors.cardDark,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isSelected ? AppColors.primary : AppColors.borderSubtle,
+                              width: isSelected ? 1.5 : 1,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            m.name,
+                                            style: const TextStyle(
+                                              color: AppColors.textPrimary,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        AppStatusBadge(label: m.badge, color: m.color),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      m.subtitle,
+                                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                                    ),
+                                    if (m.id != 'custom') ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        m.id,
+                                        style: const TextStyle(color: AppColors.textMuted, fontSize: 10),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Icon(
+                                isSelected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                                color: isSelected ? AppColors.primary : AppColors.textMuted,
+                                size: 22,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _loadSyncCloudSetting() async {
@@ -261,32 +442,73 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 const Text('Select OpenRouter Model', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14)),
                 const SizedBox(height: 4),
                 Text(
-                  'Choose an active OpenRouter model from the dropdown below.',
+                  'Tap below to pick an active OpenRouter model.',
                   style: TextStyle(color: AppColors.onSurfaceDark, fontSize: 11),
                 ),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _models.any((m) => m.$1 == _selectedModel) ? _selectedModel : 'openrouter/free',
-                  isExpanded: true,
-                  dropdownColor: AppColors.cardDark,
-                  iconEnabledColor: AppColors.primary,
-                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500),
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.auto_awesome_rounded, color: AppColors.primary),
-                    labelText: 'AI Model',
-                  ),
-                  items: _models
-                      .map((m) => DropdownMenuItem<String>(
-                            value: m.$1,
-                            child: Text(m.$2, overflow: TextOverflow.ellipsis),
-                          ))
-                      .toList(),
-                  onChanged: (val) {
-                    if (val != null) {
-                      setState(() => _selectedModel = val);
-                    }
-                  },
-                ),
+                Builder(builder: (context) {
+                  final active = _models.firstWhere(
+                    (m) => m.id == _selectedModel,
+                    orElse: () => _models.first,
+                  );
+                  return AppCard(
+                    onTap: _showModelPickerSheet,
+                    backgroundColor: AppColors.surfaceElevated,
+                    borderColor: AppColors.primary.withValues(alpha: 0.4),
+                    radius: AppRadius.md,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: active.color.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(Icons.auto_awesome_rounded, color: active.color, size: 20),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      active.name,
+                                      style: const TextStyle(
+                                        color: AppColors.textPrimary,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  AppStatusBadge(label: active.badge, color: active.color),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                active.id == 'custom'
+                                    ? (_customModelController.text.trim().isNotEmpty
+                                        ? _customModelController.text.trim()
+                                        : 'Enter custom model ID below')
+                                    : active.id,
+                                style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.primary, size: 22),
+                      ],
+                    ),
+                  );
+                }),
                 if (_selectedModel == 'custom') ...[
                   const SizedBox(height: 10),
                   TextField(
