@@ -98,9 +98,13 @@ class WatchNotifier extends StateNotifier<WatchState> {
   int _pingCycle = 0; // Rotating probe cycle index
   WatchAiConfig? _aiWatchConfig;
   bool _aiAutoConfigAttempted = false;
+  int _connectionGeneration = 0;
 
 
   Future<void> connectViaBluetooth(BluetoothDevice device) async {
+    final connGen = ++_connectionGeneration;
+    _aiWatchConfig = null;
+    _aiAutoConfigAttempted = false;
     state = state.copyWith(status: WatchConnectionStatus.connecting, deviceName: device.platformName);
     ref.read(watchBleLogsProvider.notifier).log(
           type: WatchLogType.info,
@@ -180,9 +184,11 @@ class WatchNotifier extends StateNotifier<WatchState> {
       WatchForegroundService().start(watchName: device.platformName).catchError((_) => null);
 
       // Load cached AI rule or run background AI auto-config if OpenRouter key is set
-      _aiAutoConfigAttempted = false;
-      _aiWatchConfig = await WatchAiAutoConfigService.loadCachedConfig(device.platformName);
-      Future.delayed(const Duration(seconds: 8), () => _runAiAutoConfigIfNeeded(device.platformName));
+      final cachedCfg = await WatchAiAutoConfigService.loadCachedConfig(device.platformName);
+      if (connGen == _connectionGeneration) {
+        _aiWatchConfig = cachedCfg;
+        Future.delayed(const Duration(seconds: 8), () => _runAiAutoConfigIfNeeded(device.platformName, connGen));
+      }
     } catch (e) {
       ref.read(watchBleLogsProvider.notifier).log(
             type: WatchLogType.error,
@@ -334,35 +340,29 @@ class WatchNotifier extends StateNotifier<WatchState> {
 
   static const MethodChannel _notifChannel = MethodChannel('com.wristrx.app/notifications');
 
-  Future<void> _postAndroidReminderNotification(String title, String body, {int id = 3001}) async {
-    try {
-      var status = await Permission.notification.status;
-      if (!status.isGranted) {
-        status = await Permission.notification.request();
-      }
-      if (!status.isGranted) return;
-      await _notifChannel.invokeMethod('showReminderNotification', {
-        'id': id,
-        'title': title,
-        'body': body,
-      });
-    } catch (_) {}
-  }
-
   /// 💊 Sends medicine reminder notification to phone (high-priority) & watch (3x BLE vibration)
   /// Called by ReminderProvider when a reminder time fires.
-  Future<void> sendWatchNotification(String medicineName, {String description = '', bool sendToWatch = true}) async {
+  Future<void> sendWatchNotification(
+    String medicineName, {
+    String description = '',
+    String? reminderId,
+    bool sendToWatch = true,
+  }) async {
     final text = medicineName.length > 18 ? medicineName.substring(0, 18) : medicineName;
     final body = description.trim().isNotEmpty
         ? '$medicineName — $description'
         : 'Time to take your medicine: $medicineName';
 
-    // 1. Fire real IMPORTANCE_HIGH Android phone notification (triggers heads-up + watch OS mirror)
-    await _postAndroidReminderNotification(
+    final notifId = (reminderId != null && reminderId.isNotEmpty)
+        ? 10000 + (reminderId.hashCode & 0x0FFFFFFF)
+        : null;
+
+    // 1. Fire phone notification asynchronously so permission prompts never block BLE watch vibration
+    unawaited(_postAndroidReminderNotification(
       '💊 Medicine Reminder',
       body,
-      id: DateTime.now().millisecondsSinceEpoch % 100000,
-    );
+      id: notifId,
+    ));
 
     // 2. Direct BLE byte burst — 3 consecutive pulse waves if watch is connected & alert enabled
     if (sendToWatch && _writeCharacteristics.isNotEmpty) {
@@ -374,14 +374,29 @@ class WatchNotifier extends StateNotifier<WatchState> {
     }
   }
 
+  Future<void> _postAndroidReminderNotification(String title, String body, {int? id}) async {
+    try {
+      var status = await Permission.notification.status;
+      if (!status.isGranted) {
+        status = await Permission.notification.request();
+      }
+      if (!status.isGranted) return;
+      await _notifChannel.invokeMethod('showReminderNotification', {
+        if (id != null) 'id': id,
+        'title': title,
+        'body': body,
+      });
+    } catch (_) {}
+  }
+
   /// 🧪 Test watch alert — posts high-priority phone notification & vibrates watch immediately
   Future<({bool success, int channelsCount})> testWatchAlert() async {
-    // 1. Always post real high-priority Android notification (so phone & OS-mirrored watches notify)
-    await _postAndroidReminderNotification(
+    // 1. Fire phone notification asynchronously so BLE test never blocks on permission dialog
+    unawaited(_postAndroidReminderNotification(
       '🧪 Wrist Rx Test Alert',
       'Medicine reminder & watch vibration test alert.',
       id: 3999,
-    );
+    ));
 
     if (_writeCharacteristics.isEmpty) {
       return (success: false, channelsCount: 0);
@@ -458,8 +473,12 @@ class WatchNotifier extends StateNotifier<WatchState> {
     }
   }
 
-  Future<void> _runAiAutoConfigIfNeeded(String watchName) async {
-    if (_aiAutoConfigAttempted || state.status != WatchConnectionStatus.connected) return;
+  Future<void> _runAiAutoConfigIfNeeded(String watchName, int connGen) async {
+    if (connGen != _connectionGeneration ||
+        _aiAutoConfigAttempted ||
+        state.status != WatchConnectionStatus.connected) {
+      return;
+    }
     _aiAutoConfigAttempted = true;
 
     final h = ref.read(healthProvider);
@@ -480,7 +499,7 @@ class WatchNotifier extends StateNotifier<WatchState> {
       model: model,
       logLines: rxLogs,
     );
-    if (cfg != null) {
+    if (cfg != null && connGen == _connectionGeneration) {
       _aiWatchConfig = cfg;
       ref.read(watchBleLogsProvider.notifier).log(
             type: WatchLogType.info,
@@ -716,6 +735,44 @@ class WatchNotifier extends StateNotifier<WatchState> {
       return;
     }
 
+    // 🎯 Apply AI Auto-Configured dynamic BLE rules BEFORE vendor-specific returns (e.g. fff1/fee3)
+    final aiCfg = _aiWatchConfig;
+    if (aiCfg != null) {
+      for (final rule in aiCfg.rules) {
+        final decoded = rule.tryDecode(bytes, u);
+        if (decoded == null) continue;
+        switch (rule.metric) {
+          case 'hr':
+            if (decoded >= 40 && decoded <= 240) {
+              ref.read(hrSupportedProvider.notifier).state = true;
+              _saveAndPush({'heartRate': decoded});
+              return;
+            }
+            break;
+          case 'spo2':
+            if (decoded >= 70 && decoded <= 100) {
+              ref.read(spo2SupportedProvider.notifier).state = true;
+              _saveAndPush({'spo2': decoded});
+              return;
+            }
+            break;
+          case 'steps':
+            if (decoded >= 0 && decoded < 200000) {
+              ref.read(stepsSupportedProvider.notifier).state = true;
+              _saveAndPush({'steps': decoded});
+              return;
+            }
+            break;
+          case 'battery':
+            if (decoded >= 0 && decoded <= 100) {
+              ref.read(watchBatteryProvider.notifier).state = decoded;
+              return;
+            }
+            break;
+        }
+      }
+    }
+
     // Moyoung-V2 / DaFit Steps Characteristic (0xFFF1 - 13B packet: bytes[0..1] LE steps)
     if (u.contains('fff1')) {
       if (bytes.length >= 2) {
@@ -760,44 +817,6 @@ class WatchNotifier extends StateNotifier<WatchState> {
         }
       }
       return; // This UUID is Steps - don't fall through
-    }
-
-    // 🎯 Apply AI Auto-Configured dynamic BLE rules (validated by _saveAndPush sanity bounds)
-    final aiCfg = _aiWatchConfig;
-    if (aiCfg != null) {
-      for (final rule in aiCfg.rules) {
-        final decoded = rule.tryDecode(bytes, u);
-        if (decoded == null) continue;
-        switch (rule.metric) {
-          case 'hr':
-            if (decoded >= 40 && decoded <= 240) {
-              ref.read(hrSupportedProvider.notifier).state = true;
-              _saveAndPush({'heartRate': decoded});
-              return;
-            }
-            break;
-          case 'spo2':
-            if (decoded >= 70 && decoded <= 100) {
-              ref.read(spo2SupportedProvider.notifier).state = true;
-              _saveAndPush({'spo2': decoded});
-              return;
-            }
-            break;
-          case 'steps':
-            if (decoded >= 0 && decoded < 200000) {
-              ref.read(stepsSupportedProvider.notifier).state = true;
-              _saveAndPush({'steps': decoded});
-              return;
-            }
-            break;
-          case 'battery':
-            if (decoded >= 0 && decoded <= 100) {
-              ref.read(watchBatteryProvider.notifier).state = decoded;
-              return;
-            }
-            break;
-        }
-      }
     }
 
     // ── PRIORITY 2: Vendor/Proprietary Protocol by Header Byte ─────────────
@@ -956,6 +975,9 @@ class WatchNotifier extends StateNotifier<WatchState> {
 
 
   void _handleOutOfRangeDisconnect(String deviceName) {
+    _connectionGeneration++;
+    _aiWatchConfig = null;
+    _aiAutoConfigAttempted = false;
     _watchPingTimer?.cancel();
     for (final sub in _bleSubscriptions) {
       try { sub.cancel(); } catch (_) {}
@@ -976,6 +998,9 @@ class WatchNotifier extends StateNotifier<WatchState> {
 
   Future<void> disconnect() async {
     _isManualDisconnect = true;
+    _connectionGeneration++;
+    _aiWatchConfig = null;
+    _aiAutoConfigAttempted = false;
     _watchPingTimer?.cancel();
 
     // 1. Instantly update UI state to disconnected for 0-latency feedback

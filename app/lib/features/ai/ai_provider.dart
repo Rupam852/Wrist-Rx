@@ -17,16 +17,18 @@ class AiMessagesNotifier extends StateNotifier<List<ChatMessage>> {
   AiMessagesNotifier(this._ref) : super([]);
 
   final _api = ApiService();
+  int _generation = 0;
 
   Future<void> loadHistory() async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
     if (_ref.read(aiLoadingProvider)) return;
+    final gen = _generation;
     try {
       final result = await _api.get(ApiConstants.aiConversation(uid));
       final msgs = (result['messages'] as List? ?? [])
           .map((m) => ChatMessage.fromJson(m)).toList();
-      if (!_ref.read(aiLoadingProvider)) {
+      if (gen == _generation && !_ref.read(aiLoadingProvider)) {
         state = msgs;
       }
     } catch (_) {}
@@ -42,6 +44,7 @@ class AiMessagesNotifier extends StateNotifier<List<ChatMessage>> {
       return;
     }
 
+    final gen = _generation;
     _ref.read(aiLoadingProvider.notifier).state = true;
     // Add user message immediately
     state = [...state, ChatMessage(role: 'user', content: message)];
@@ -63,6 +66,8 @@ class AiMessagesNotifier extends StateNotifier<List<ChatMessage>> {
         },
       });
 
+      if (gen != _generation) return;
+
       if (result['success'] == true && result['response'] != null) {
         state = [...state, ChatMessage(role: 'ai', content: result['response'] as String)];
       } else {
@@ -70,15 +75,21 @@ class AiMessagesNotifier extends StateNotifier<List<ChatMessage>> {
         state = [...state, ChatMessage(role: 'ai', content: '⚠️ Service Error: $errMsg')];
       }
     } catch (e) {
+      if (gen != _generation) return;
       state = [...state,
         ChatMessage(role: 'ai', content: '⚠️ Connection Error: Unable to connect to Wrist Rx server. Please check your internet connection.')
       ];
     } finally {
-      _ref.read(aiLoadingProvider.notifier).state = false;
+      if (gen == _generation) {
+        _ref.read(aiLoadingProvider.notifier).state = false;
+      }
     }
   }
 
   Future<bool> clearCloudAndLocal() async {
+    _generation++;
+    _ref.read(aiLoadingProvider.notifier).state = false;
+    state = [];
     bool cloudCleared = false;
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid != null) {
@@ -87,9 +98,12 @@ class AiMessagesNotifier extends StateNotifier<List<ChatMessage>> {
         cloudCleared = true;
       } catch (_) {}
     }
-    state = [];
     return cloudCleared;
   }
 
-  void clear() => state = [];
+  void clear() {
+    _generation++;
+    _ref.read(aiLoadingProvider.notifier).state = false;
+    state = [];
+  }
 }

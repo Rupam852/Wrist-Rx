@@ -114,6 +114,15 @@ class UserNotifier extends StateNotifier<UserModel?> {
     }
   }
 
+  void clearCachedSensitiveData() {
+    if (state != null) {
+      state = state!.copyWith(
+        settings: state!.settings.copyWith(emergencyContacts: const []),
+        watchInfo: WatchInfo(isConnected: false),
+      );
+    }
+  }
+
   Future<void> signOut() async {
     try { await GoogleSignIn().signOut(); } catch (_) {}
     await FirebaseAuth.instance.signOut();

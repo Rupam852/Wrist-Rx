@@ -251,6 +251,21 @@ ${logs.slice(-60).join('\n')}`;
     }
 
     const config = JSON.parse(jsonMatch[0]);
+    const validRules = Array.isArray(config.rules)
+      ? config.rules.filter((r) => {
+          if (!r || typeof r !== 'object') return false;
+          const hasUuid = typeof r.uuidContains === 'string' && r.uuidContains.trim().length > 0;
+          const hasHeader = typeof r.headerHex === 'string' && r.headerHex.trim().length > 0;
+          const hasCmd = Number.isInteger(r.cmdIndex) && r.cmdIndex >= 0 && typeof r.cmdValueHex === 'string' && r.cmdValueHex.trim().length > 0;
+          return hasUuid || hasHeader || hasCmd;
+        })
+      : [];
+
+    if (validRules.length === 0) {
+      return res.status(422).json({ success: false, message: 'AI returned no rules with a valid packet discriminator' });
+    }
+
+    config.rules = validRules;
     res.json({ success: true, config });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

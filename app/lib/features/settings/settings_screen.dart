@@ -376,7 +376,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ref.read(healthProvider.notifier).reset();
                   ref.read(aiMessagesProvider.notifier).clear();
                   ref.read(watchBleLogsProvider.notifier).clear();
-                  ref.read(reminderProvider.notifier).fetchReminders();
+                  ref.read(reminderProvider.notifier).clearLocalReminders();
+                  ref.read(userModelProvider.notifier).clearCachedSensitiveData();
+                  if (cloudWiped) {
+                    await ref.read(reminderProvider.notifier).fetchReminders();
+                  }
                   if (mounted) {
                     TopToast.show(
                       context,

@@ -101,6 +101,7 @@ class ReminderNotifier extends StateNotifier<ReminderState> {
       ref.read(watchProvider.notifier).sendWatchNotification(
             reminder.name,
             description: reminder.description,
+            reminderId: reminder.reminderId,
             sendToWatch: sendToWatch,
           );
     } catch (_) {}
@@ -165,6 +166,12 @@ class ReminderNotifier extends StateNotifier<ReminderState> {
     state = state.copyWith(
       reminders: state.reminders.where((r) => r.reminderId != reminderId).toList(),
     );
+  }
+
+  void clearLocalReminders() {
+    _firedThisMinute.clear();
+    _lastMinute = -1;
+    state = state.copyWith(reminders: const [], error: null);
   }
 
   void setWatchAlertEnabled(bool value) {

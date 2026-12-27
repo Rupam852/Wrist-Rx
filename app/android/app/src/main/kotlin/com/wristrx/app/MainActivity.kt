@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.telephony.SmsManager
+import java.util.concurrent.atomic.AtomicInteger
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -15,6 +16,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity: FlutterActivity() {
     private val CHANNEL = "com.wristrx.app/sms"
     private val NOTIF_CHANNEL = "com.wristrx.app/notifications"
+    private val reminderNotifSeq = AtomicInteger(10000)
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -61,7 +63,8 @@ class MainActivity: FlutterActivity() {
                 "showReminderNotification" -> {
                     val title = call.argument<String>("title") ?: "Medicine Reminder"
                     val body = call.argument<String>("body") ?: "Time to take your medicine."
-                    val notifId = call.argument<Int>("id") ?: (System.currentTimeMillis() % 100000).toInt()
+                    val rawId = call.argument<Int>("id")
+                    val notifId = if (rawId != null && rawId >= 10000) rawId else reminderNotifSeq.getAndIncrement()
                     showHighPriorityNotification(
                         notifId = notifId,
                         channelId = "wrist_rx_reminders",
