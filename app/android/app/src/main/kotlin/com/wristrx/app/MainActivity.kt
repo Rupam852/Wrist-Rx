@@ -45,27 +45,53 @@ class MainActivity: FlutterActivity() {
         }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, NOTIF_CHANNEL).setMethodCallHandler { call, result ->
-            if (call.method == "showUpdateNotification") {
-                val title = call.argument<String>("title") ?: "Wrist Rx Update Available"
-                val body = call.argument<String>("body") ?: "A new version is ready to download."
-                showUpdateNotification(title, body)
-                result.success(true)
-            } else {
-                result.notImplemented()
+            when (call.method) {
+                "showUpdateNotification" -> {
+                    val title = call.argument<String>("title") ?: "Wrist Rx Update Available"
+                    val body = call.argument<String>("body") ?: "A new version is ready to download."
+                    showHighPriorityNotification(
+                        notifId = 2026,
+                        channelId = "wrist_rx_updates",
+                        channelName = "App Updates",
+                        title = title,
+                        body = body
+                    )
+                    result.success(true)
+                }
+                "showReminderNotification" -> {
+                    val title = call.argument<String>("title") ?: "Medicine Reminder"
+                    val body = call.argument<String>("body") ?: "Time to take your medicine."
+                    val notifId = call.argument<Int>("id") ?: (System.currentTimeMillis() % 100000).toInt()
+                    showHighPriorityNotification(
+                        notifId = notifId,
+                        channelId = "wrist_rx_reminders",
+                        channelName = "Medicine Reminders",
+                        title = title,
+                        body = body
+                    )
+                    result.success(true)
+                }
+                else -> result.notImplemented()
             }
         }
     }
 
-    private fun showUpdateNotification(title: String, body: String) {
+    private fun showHighPriorityNotification(
+        notifId: Int,
+        channelId: String,
+        channelName: String,
+        title: String,
+        body: String
+    ) {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = "wrist_rx_updates"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 channelId,
-                "App Updates",
+                channelName,
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Notifications when a new Wrist Rx app update is available"
+                description = channelName
+                enableVibration(true)
             }
             manager.createNotificationChannel(channel)
         }
@@ -78,7 +104,7 @@ class MainActivity: FlutterActivity() {
         } else {
             PendingIntent.FLAG_UPDATE_CURRENT
         }
-        val pendingIntent = PendingIntent.getActivity(this, 1001, intent, pendingFlags)
+        val pendingIntent = PendingIntent.getActivity(this, notifId, intent, pendingFlags)
 
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Notification.Builder(this, channelId)
@@ -96,6 +122,6 @@ class MainActivity: FlutterActivity() {
             .setAutoCancel(true)
             .build()
 
-        manager.notify(2026, notification)
+        manager.notify(notifId, notification)
     }
 }

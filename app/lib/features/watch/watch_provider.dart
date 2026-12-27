@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/services.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/foreground_service.dart';
 import '../../core/constants/api_constants.dart';
@@ -321,19 +323,40 @@ class WatchNotifier extends StateNotifier<WatchState> {
     }
   }
 
-  /// 💊 Sends medicine reminder notification to watch — 3x vibration + medicine name
+  static const MethodChannel _notifChannel = MethodChannel('com.wristrx.app/notifications');
+
+  Future<void> _postAndroidReminderNotification(String title, String body, {int id = 3001}) async {
+    try {
+      var status = await Permission.notification.status;
+      if (!status.isGranted) {
+        status = await Permission.notification.request();
+      }
+      if (!status.isGranted) return;
+      await _notifChannel.invokeMethod('showReminderNotification', {
+        'id': id,
+        'title': title,
+        'body': body,
+      });
+    } catch (_) {}
+  }
+
+  /// 💊 Sends medicine reminder notification to phone (high-priority) & watch (3x BLE vibration)
   /// Called by ReminderProvider when a reminder time fires.
-  Future<void> sendWatchNotification(String medicineName) async {
+  Future<void> sendWatchNotification(String medicineName, {String description = '', bool sendToWatch = true}) async {
     final text = medicineName.length > 18 ? medicineName.substring(0, 18) : medicineName;
+    final body = description.trim().isNotEmpty
+        ? '$medicineName — $description'
+        : 'Time to take your medicine: $medicineName';
 
-    // 1. Post high-priority update to status bar notification (Android relays to watch automatically)
-    WatchForegroundService().updateNotification(
-      watchName: state.deviceName ?? 'Smartwatch',
-      dataInfo: '💊 REMINDER: Take $text',
-    ).catchError((_) => null);
+    // 1. Fire real IMPORTANCE_HIGH Android phone notification (triggers heads-up + watch OS mirror)
+    await _postAndroidReminderNotification(
+      '💊 Medicine Reminder',
+      body,
+      id: DateTime.now().millisecondsSinceEpoch % 100000,
+    );
 
-    // 2. Direct BLE byte burst — 3 consecutive pulse waves to guarantee watch vibration motor triggers
-    if (_writeCharacteristics.isNotEmpty) {
+    // 2. Direct BLE byte burst — 3 consecutive pulse waves if watch is connected & alert enabled
+    if (sendToWatch && _writeCharacteristics.isNotEmpty) {
       await _sendWatchTextAndVibrate('Take: $text', vibrationStrength: 3);
       await Future.delayed(const Duration(milliseconds: 300));
       await _sendWatchTextAndVibrate('Take: $text', vibrationStrength: 3);
@@ -342,13 +365,14 @@ class WatchNotifier extends StateNotifier<WatchState> {
     }
   }
 
-  /// 🧪 Test watch alert — vibrates watch immediately & shows test message
+  /// 🧪 Test watch alert — posts high-priority phone notification & vibrates watch immediately
   Future<({bool success, int channelsCount})> testWatchAlert() async {
-    // 1. Trigger status bar notification update
-    WatchForegroundService().updateNotification(
-      watchName: state.deviceName ?? 'Smartwatch',
-      dataInfo: '🧪 TEST ALERT: Watch Vibration Test!',
-    ).catchError((_) => null);
+    // 1. Always post real high-priority Android notification (so phone & OS-mirrored watches notify)
+    await _postAndroidReminderNotification(
+      '🧪 Wrist Rx Test Alert',
+      'Medicine reminder & watch vibration test alert.',
+      id: 3999,
+    );
 
     if (_writeCharacteristics.isEmpty) {
       return (success: false, channelsCount: 0);

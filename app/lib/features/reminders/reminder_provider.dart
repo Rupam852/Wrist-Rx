@@ -76,7 +76,6 @@ class ReminderNotifier extends StateNotifier<ReminderState> {
 
   void _checkAndFire() {
     final watchConnected = ref.read(watchConnectedProvider);
-    if (!watchConnected || !state.watchAlertEnabled) return;
 
     final now    = DateTime.now();
     final minute = now.hour * 60 + now.minute;
@@ -91,15 +90,19 @@ class ReminderNotifier extends StateNotifier<ReminderState> {
       final reminderMinute = reminder.timeHour * 60 + reminder.timeMinute;
       if (reminderMinute == minute && !_firedThisMinute.contains(reminder.reminderId)) {
         _firedThisMinute.add(reminder.reminderId);
-        _fireReminder(reminder);
+        _fireReminder(reminder, sendToWatch: watchConnected && state.watchAlertEnabled);
       }
     }
   }
 
-  /// Sends BLE notification & status bar alert to watch for this reminder
-  void _fireReminder(MedicineReminder reminder) {
+  /// Sends high-priority phone notification + BLE vibration to watch for this reminder
+  void _fireReminder(MedicineReminder reminder, {required bool sendToWatch}) {
     try {
-      ref.read(watchProvider.notifier).sendWatchNotification(reminder.name);
+      ref.read(watchProvider.notifier).sendWatchNotification(
+            reminder.name,
+            description: reminder.description,
+            sendToWatch: sendToWatch,
+          );
     } catch (_) {}
   }
 
