@@ -272,9 +272,11 @@ class _SosSettingsScreenState extends ConsumerState<SosSettingsScreen> {
       appBar: AppBar(
         title: const Text('SOS Emergency Settings', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
+          children: [
           // ── Status Banner ──────────────────────────────────
           Container(
             padding: const EdgeInsets.all(16),
@@ -486,13 +488,14 @@ class _SosSettingsScreenState extends ConsumerState<SosSettingsScreen> {
               ],
             ),
           ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
-                  height: 46,
+                  height: 52,
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: AppColors.sosRed),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      side: const BorderSide(color: AppColors.sosRed, width: 1.5),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     onPressed: () async {
@@ -500,12 +503,15 @@ class _SosSettingsScreenState extends ConsumerState<SosSettingsScreen> {
                       await launchUrl(uri);
                     },
                     icon: const Icon(Icons.call_rounded, color: AppColors.sosRed, size: 18),
-                    label: const Text('Test National Helpline Dialer (112)',
-                        style: TextStyle(color: AppColors.sosRed, fontWeight: FontWeight.w600)),
+                    label: const Text(
+                      'Test National Helpline Dialer (112)',
+                      style: TextStyle(color: AppColors.sosRed, fontWeight: FontWeight.w600, fontSize: 14),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 24),
         ],
+      ),
       ),
     );
   }
