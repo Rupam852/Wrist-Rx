@@ -59,6 +59,7 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
     if (text.isEmpty || ref.read(aiLoadingProvider)) return;
 
     _controller.clear();
+    FocusScope.of(context).unfocus();
     final user = ref.read(userModelProvider);
     final model = user?.settings.aiModel ?? 'openrouter/free';
 
