@@ -17,7 +17,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap"
     rel="stylesheet">
-  <script>try { var t = localStorage.getItem('wristrx_theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { }</script>
+  <script>try { var t = localStorage.getItem('wristrx_theme') || 'light'; if (t === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) { document.documentElement.setAttribute('data-theme', 'light'); }</script>
   <link rel="stylesheet" href="style.css?v=4">
 </head>
 
@@ -48,8 +48,8 @@
       </ul>
 
       <div class="nav-right">
-        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to Light Mode"
-          title="Switch to Light Mode" aria-pressed="false">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to Dark Mode"
+          title="Switch to Dark Mode" aria-pressed="true">
           <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="4" />
@@ -66,7 +66,7 @@
             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
           </svg>
-          <span class="theme-label">Light</span>
+          <span class="theme-label">Dark</span>
         </button>
         <button type="button" class="btn-primary nav-download-btn" onclick="openModal('download-modal')">
           Download APK

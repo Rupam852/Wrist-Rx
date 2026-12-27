@@ -29,9 +29,9 @@
     }
   }
 
-  let savedTheme = 'dark';
+  let savedTheme = 'light';
   try {
-    savedTheme = localStorage.getItem('wristrx_theme') || 'dark';
+    savedTheme = localStorage.getItem('wristrx_theme') || 'light';
   } catch (_) { }
   applyTheme(savedTheme);
 
